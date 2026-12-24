@@ -1,0 +1,174 @@
+---
+import { execSync } from "node:child_process";
+import { Icon } from "astro-icon/components";
+import { profileConfig } from "../../config";
+import { url } from "../../utils/url-utils";
+
+const config = profileConfig;
+
+// 统计近 10 周（70 天）的 git 提交频率，适配正方形背面
+const WEEKS = 10;
+const DAYS = WEEKS * 7;
+const today = new Date();
+today.setHours(0, 0, 0, 0);
+
+const counts = new Map<string, number>();
+try {
+    const raw = execSync(
+        `git log --since="${DAYS} days ago" --format=%ad --date=short`,
+        {
+            encoding: "utf-8",
+            stdio: ["ignore", "pipe", "ignore"],
+        },
+    );
+    for (const line of raw.trim().split("\n")) {
+        if (!line) continue;
+        counts.set(line, (counts.get(line) ?? 0) + 1);
+    }
+} catch {
+    // 尚未初始化 git 或无提交记录时安全降级为空图
+}
+
+const formatKey = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+const cells: { date: string; count: number; level: number }[] = [];
+for (let i = DAYS - 1; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    const key = formatKey(d);
+    const c = counts.get(key) ?? 0;
+    const level = c === 0 ? 0 : c === 1 ? 1 : c <= 3 ? 2 : c <= 5 ? 3 : 4;
+    cells.push({ date: key, count: c, level });
+}
+
+const totalCommits = cells.reduce((sum, item) => sum + item.count, 0);
+---
+
+<div class="card-base card-shadow p-3">
+    <!-- 3D 翻转容器 -->
+    <a
+        aria-label="前往关于页面"
+        href={url("/about/")}
+        class="avatar-flip-card block relative mx-auto mt-1 lg:mx-0 lg:mt-0 mb-3 max-w-[12rem] lg:max-w-none aspect-square active:scale-95 transition-transform"
+    >
+        <div class="avatar-flip-inner relative w-full h-full">
+            <!-- 正面：头像 -->
+            <div class="avatar-face absolute inset-0 rounded-xl overflow-hidden">
+                {config.avatar ? (
+                    <img
+                        src={
+                            config.avatar.startsWith("/")
+                                ? url(config.avatar)
+                                : config.avatar
+                        }
+                        alt={`${config.name} 的头像`}
+                        class="w-full h-full object-cover"
+                    />
+                ) : (
+                    <div class="w-full h-full bg-[var(--btn-regular-bg)] flex items-center justify-center text-[var(--primary)]">
+                        <Icon
+                            name="material-symbols:person-rounded"
+                            class="text-6xl opacity-70"
+                        />
+                    </div>
+                )}
+            </div>
+
+            <!-- 背面：提交热力图 -->
+            <div class="avatar-face avatar-back absolute inset-0 rounded-xl overflow-hidden bg-[var(--card-bg)] border border-black/10 dark:border-white/10 p-3 flex flex-col justify-between">
+                <div class="flex items-center justify-between text-xs font-bold text-90">
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-1 h-3 rounded-sm bg-[var(--primary)]"></span>
+                        近期活跃
+                    </span>
+                    <span class="text-[11px] font-normal text-50">
+                        {totalCommits} 次
+                    </span>
+                </div>
+
+                <div class="grid grid-flow-col grid-rows-7 gap-1 flex-1 my-2 content-center justify-center">
+                    {cells.map((cell) => (
+                        <div
+                            title={`${cell.date}：${cell.count} 次改动`}
+                            class:list={[
+                                "w-full h-full min-w-[0.65rem] min-h-[0.65rem] rounded-[3px]",
+                                cell.level === 0 &&
+                                    "bg-black/5 dark:bg-white/10",
+                                cell.level === 1 &&
+                                    "bg-[oklch(0.88_0.06_var(--hue))] dark:bg-[oklch(0.32_0.06_var(--hue))]",
+                                cell.level === 2 &&
+                                    "bg-[oklch(0.78_0.10_var(--hue))] dark:bg-[oklch(0.45_0.09_var(--hue))]",
+                                cell.level === 3 &&
+                                    "bg-[oklch(0.68_0.13_var(--hue))] dark:bg-[oklch(0.60_0.12_var(--hue))]",
+                                cell.level === 4 && "bg-[var(--primary)]",
+                            ]}
+                        />
+                    ))}
+                </div>
+
+                <div class="text-[11px] text-center text-50">
+                    点击前往「关于」
+                </div>
+            </div>
+        </div>
+    </a>
+
+    <div class="px-2">
+        <div class="font-bold text-xl text-center mb-1 dark:text-neutral-50 transition">
+            {config.name}
+        </div>
+        <div class="h-1 w-5 bg-[var(--primary)] mx-auto rounded-full mb-2 transition"></div>
+        {config.bio && (
+            <div class="text-center text-neutral-400 mb-2.5 transition text-sm">
+                {config.bio}
+            </div>
+        )}
+        <div class="flex flex-wrap gap-2 justify-center mb-1">
+            {config.links.length > 1 &&
+                config.links.map((item) => (
+                    <a
+                        rel="me"
+                        aria-label={item.name}
+                        href={item.url}
+                        target="_blank"
+                        class="btn-regular rounded-lg h-10 w-10 active:scale-90"
+                    >
+                        <Icon name={item.icon} class="text-[1.5rem]" />
+                    </a>
+                ))}
+            {config.links.length === 1 && (
+                <a
+                    rel="me"
+                    aria-label={config.links[0].name}
+                    href={config.links[0].url}
+                    target="_blank"
+                    class="btn-regular rounded-lg h-10 gap-2 px-3 font-bold active:scale-95"
+                >
+                    <Icon name={item.icon} class="text-[1.5rem]" />
+                    {config.links[0].name}
+                </a>
+            )}
+        </div>
+    </div>
+</div>
+
+<style>
+    .avatar-flip-card {
+        perspective: 1000px;
+    }
+    .avatar-flip-inner {
+        transform-style: preserve-3d;
+        transition: transform 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .avatar-flip-card:hover .avatar-flip-inner {
+        transform: rotateY(180deg);
+    }
+    .avatar-face {
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+    }
+    .avatar-back {
+        transform: rotateY(180deg);
+    }
+</style>

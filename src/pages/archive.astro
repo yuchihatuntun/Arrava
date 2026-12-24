@@ -1,0 +1,148 @@
+---
+import { getSortedPostsList } from "@utils/content-utils";
+import { getPostUrlBySlug } from "@utils/url-utils";
+import MainGridLayout from "../layouts/MainGridLayout.astro";
+
+const posts = await getSortedPostsList();
+
+// 按年份分组
+const groupedByYear = new Map<number, typeof posts>();
+for (const post of posts) {
+    const year = new Date(post.data.published).getFullYear();
+    if (!groupedByYear.has(year)) groupedByYear.set(year, []);
+    groupedByYear.get(year)!.push(post);
+}
+const years = Array.from(groupedByYear.entries()).sort((a, b) => b[0] - a[0]);
+
+const formatDateMMDD = (d: Date) => {
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${month}-${day}`;
+};
+---
+
+<MainGridLayout title="归档" description="按年份归档所有文章">
+    <div class="card-base card-shadow px-8 py-6">
+        <!-- 筛选状态栏（有参数时由脚本显示） -->
+        <div
+            id="archive-filter-bar"
+            class="hidden items-center justify-between mb-6 pb-3 border-b border-dashed border-[var(--line-divider)]"
+        >
+            <div class="text-sm text-75">
+                当前筛选：
+                <span
+                    id="archive-filter-text"
+                    class="font-bold text-[var(--primary)]"
+                ></span>
+            </div>
+            <a href="/archive/" class="text-xs btn-regular px-3 h-7 rounded-lg">
+                清除筛选
+            </a>
+        </div>
+
+        {years.map(([year, yearPosts]) => (
+            <section class="archive-year-group mb-6 last:mb-0">
+                <div class="flex flex-row w-full items-center h-[3.75rem]">
+                    <div class="w-[15%] md:w-[10%] text-2xl font-bold text-right text-75">
+                        {year}
+                    </div>
+                    <div class="w-[15%] md:w-[10%]">
+                        <div class="h-3 w-3 bg-none rounded-full outline outline-[var(--primary)] mx-auto outline-offset-[2px] outline-2" />
+                    </div>
+                    <div class="archive-year-count w-[70%] md:w-[80%] text-left text-50 text-sm">
+                        {yearPosts.length} 篇文章
+                    </div>
+                </div>
+
+                {yearPosts.map((post) => (
+                    <a
+                        href={getPostUrlBySlug(post.slug)}
+                        aria-label={post.data.title}
+                        data-category={post.data.category?.trim() || "未分类"}
+                        data-tags={JSON.stringify(
+                            post.data.tags.map((t) => t.trim()),
+                        )}
+                        class="archive-post-item group btn-plain !block h-10 w-full rounded-lg hover:text-[initial]"
+                    >
+                        <div class="flex flex-row justify-start items-center h-full">
+                            <div class="w-[15%] md:w-[10%] text-sm text-right text-50">
+                                {formatDateMMDD(post.data.published)}
+                            </div>
+                            <div class="w-[15%] md:w-[10%] relative dash-line h-full flex items-center">
+                                <div class="transition-all mx-auto w-1 h-1 rounded group-hover:h-5 bg-[oklch(0.5_0.05_var(--hue))] group-hover:bg-[var(--primary)] outline outline-4 z-50 outline-[var(--card-bg)] group-hover:outline-[var(--btn-plain-bg-hover)]" />
+                            </div>
+                            <div class="w-[70%] md:max-w-[65%] md:w-[65%] text-left font-bold group-hover:translate-x-1 transition-all group-hover:text-[var(--primary)] text-75 pr-8 whitespace-nowrap overflow-ellipsis overflow-hidden">
+                                {post.data.title}
+                            </div>
+                            <div class="hidden md:block md:w-[15%] text-left text-sm whitespace-nowrap overflow-ellipsis overflow-hidden text-30">
+                                {post.data.tags.map((t) => `#${t}`).join(" ")}
+                            </div>
+                        </div>
+                    </a>
+                ))}
+            </section>
+        ))}
+
+        <div
+            id="archive-empty"
+            class="hidden py-10 text-center text-50 text-sm"
+        >
+            没有找到匹配的文章。
+        </div>
+    </div>
+</MainGridLayout>
+
+<script>
+    const params = new URLSearchParams(window.location.search);
+    const tagFilter = params.get("tag");
+    const categoryFilter = params.get("category");
+    const uncategorized = params.get("uncategorized") === "true";
+
+    if (tagFilter || categoryFilter || uncategorized) {
+        const bar = document.getElementById("archive-filter-bar");
+        const text = document.getElementById("archive-filter-text");
+        if (bar && text) {
+            bar.classList.remove("hidden");
+            bar.classList.add("flex");
+            text.textContent = tagFilter
+                ? `标签 #${tagFilter}`
+                : uncategorized
+                  ? "未分类"
+                  : `分类「${categoryFilter}」`;
+        }
+
+        let visibleTotal = 0;
+        document.querySelectorAll(".archive-year-group").forEach((group) => {
+            let yearVisible = 0;
+            group
+                .querySelectorAll<HTMLElement>(".archive-post-item")
+                .forEach((item) => {
+                    const cat = item.dataset.category || "未分类";
+                    const tags: string[] = JSON.parse(
+                        item.dataset.tags || "[]",
+                    );
+
+                    let match = true;
+                    if (tagFilter) match = tags.includes(tagFilter);
+                    else if (uncategorized) match = cat === "未分类";
+                    else if (categoryFilter) match = cat === categoryFilter;
+
+                    item.style.display = match ? "" : "none";
+                    if (match) {
+                        yearVisible++;
+                        visibleTotal++;
+                    }
+                });
+
+            const countEl = group.querySelector(".archive-year-count");
+            if (countEl) countEl.textContent = `${yearVisible} 篇文章`;
+            (group as HTMLElement).style.display =
+                yearVisible > 0 ? "" : "none";
+        });
+
+        const empty = document.getElementById("archive-empty");
+        if (empty && visibleTotal === 0) {
+            empty.classList.remove("hidden");
+        }
+    }
+</script>

@@ -1,0 +1,226 @@
+---
+// 顶部 --- 之间是 Astro 的“脚本区”，只在构建/开发渲染时运行
+const siteTitle = "Arrava";
+const tagline = "我的第一个 Astro 静态站点 · 记录学习与工程实践";
+const currentYear = new Date().getFullYear();
+
+const highlights = [
+	{
+		tag: "LaTeX",
+		title: "Tex-Vault 笔记库",
+		desc: "模块化配置、自定义宏、自动化构建与 Git 规范实践。",
+	},
+	{
+		tag: "Web",
+		title: "Astro 静态站",
+		desc: "从零理解组件、布局、路由与内容集合（Content Collections）。",
+	},
+	{
+		tag: "Tools",
+		title: "本地开发工作流",
+		desc: "npm run dev 实时热更新预览，确认无误后再 push 部署。",
+	},
+];
+---
+
+<html lang="zh-cn">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="generator" content={Astro.generator} />
+		<title>{siteTitle} · 个人站点</title>
+	</head>
+	<body>
+		<main class="container">
+			<header class="hero">
+				<span class="badge">✨ Hello, Astro!</span>
+				<h1>
+					你好，欢迎来到 <span class="accent">{siteTitle}</span>
+				</h1>
+				<p class="subtitle">{tagline}</p>
+				<div class="actions">
+					<a
+						class="btn primary"
+						href="https://docs.astro.build/zh-cn/"
+						target="_blank"
+						rel="noreferrer"
+					>
+						查看 Astro 中文文档
+					</a>
+					<a class="btn secondary" href="#cards">
+						看看学习规划
+					</a>
+				</div>
+			</header>
+
+			<section id="cards" class="grid">
+				{highlights.map((item) => (
+					<article class="card">
+						<span class="card-tag">{item.tag}</span>
+						<h2>{item.title}</h2>
+						<p>{item.desc}</p>
+					</article>
+				))}
+			</section>
+
+			<footer class="footer">
+				<p>
+					© {currentYear} {siteTitle} · Built with Astro
+				</p>
+			</footer>
+		</main>
+	</body>
+</html>
+
+<style>
+	:root {
+		--bg: #f8fafc;
+		--surface: #ffffff;
+		--text: #0f172a;
+		--muted: #64748b;
+		--primary: #003153;
+		--border: #e2e8f0;
+	}
+
+	* {
+		box-sizing: border-box;
+		margin: 0;
+		padding: 0;
+	}
+
+	body {
+		font-family:
+			-apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI",
+			sans-serif;
+		background: var(--bg);
+		color: var(--text);
+		line-height: 1.65;
+		min-height: 100vh;
+	}
+
+	.container {
+		max-width: 880px;
+		margin: 0 auto;
+		padding: 5rem 1.5rem 2.5rem;
+	}
+
+	.hero {
+		text-align: center;
+		margin-bottom: 3.5rem;
+	}
+
+	.badge {
+		display: inline-block;
+		padding: 0.3rem 0.9rem;
+		font-size: 0.85rem;
+		font-weight: 500;
+		color: var(--primary);
+		background: #e0ecf5;
+		border-radius: 999px;
+		margin-bottom: 1.25rem;
+	}
+
+	h1 {
+		font-size: clamp(2rem, 5vw, 3rem);
+		font-weight: 800;
+		letter-spacing: -0.02em;
+		margin-bottom: 0.9rem;
+	}
+
+	.accent {
+		color: var(--primary);
+	}
+
+	.subtitle {
+		color: var(--muted);
+		font-size: 1.1rem;
+		max-width: 540px;
+		margin: 0 auto 2rem;
+	}
+
+	.actions {
+		display: flex;
+		gap: 0.9rem;
+		justify-content: center;
+		flex-wrap: wrap;
+	}
+
+	.btn {
+		text-decoration: none;
+		padding: 0.65rem 1.35rem;
+		border-radius: 10px;
+		font-size: 0.95rem;
+		font-weight: 600;
+		transition:
+			transform 0.15s ease,
+			opacity 0.15s ease;
+	}
+
+	.btn:hover {
+		transform: translateY(-1px);
+		opacity: 0.92;
+	}
+
+	.btn.primary {
+		background: var(--primary);
+		color: #ffffff;
+	}
+
+	.btn.secondary {
+		background: var(--surface);
+		color: var(--text);
+		border: 1px solid var(--border);
+	}
+
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+		gap: 1.25rem;
+		margin-bottom: 4rem;
+	}
+
+	.card {
+		background: var(--surface);
+		border: 1px solid var(--border);
+		border-radius: 14px;
+		padding: 1.5rem;
+		transition:
+			box-shadow 0.2s ease,
+			transform 0.2s ease;
+	}
+
+	.card:hover {
+		transform: translateY(-2px);
+		box-shadow: 0 10px 24px -12px rgba(15, 23, 42, 0.14);
+	}
+
+	.card-tag {
+		display: inline-block;
+		font-size: 0.75rem;
+		font-weight: 600;
+		color: var(--primary);
+		background: #eef4f9;
+		padding: 0.15rem 0.55rem;
+		border-radius: 6px;
+		margin-bottom: 0.75rem;
+	}
+
+	.card h2 {
+		font-size: 1.1rem;
+		margin-bottom: 0.45rem;
+	}
+
+	.card p {
+		font-size: 0.92rem;
+		color: var(--muted);
+	}
+
+	.footer {
+		text-align: center;
+		color: var(--muted);
+		font-size: 0.85rem;
+		padding-top: 1.5rem;
+		border-top: 1px solid var(--border);
+	}
+</style>

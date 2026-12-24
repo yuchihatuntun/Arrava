@@ -1,0 +1,146 @@
+---
+interface SubItem {
+    label: string;
+    href: string;
+}
+interface StepItem {
+    index: number;
+    title: string;
+    href: string;
+    active?: boolean;
+    subItems?: SubItem[];
+}
+interface TabItem {
+    index: number;
+    progress: number; // 0 ~ 1
+    active?: boolean;
+}
+
+const tabs: TabItem[] = [
+    { index: 0, progress: 1 },
+    { index: 1, progress: 0.6 },
+    { index: 2, progress: 0 },
+    { index: 3, progress: 0.25 },
+    { index: 4, progress: 0 },
+    { index: 5, progress: 0 },
+    { index: 6, progress: 0, active: true },
+];
+
+const steps: StepItem[] = [
+    { index: 0, title: "第一单元 - 起步", href: "#" },
+    { index: 1, title: "搭建第一个组件", href: "#" },
+    {
+        index: 2,
+        title: "给博客加上明暗模式切换与样式变量",
+        href: "#",
+        active: true,
+        subItems: [
+            { label: "添加切换按钮图标", href: "#" },
+            { label: "配置暗黑模式 CSS 变量", href: "#" },
+            { label: "添加客户端交互脚本", href: "#" },
+        ],
+    },
+    { index: 3, title: "部署到 Vercel", href: "#" },
+    { index: 4, title: "可选：创建内容集合", href: "#" },
+];
+
+const R = 14;
+const C = 2 * Math.PI * R;
+---
+
+<div class="w-full max-w-sm">
+    <!-- 顶部数字选项卡 + 环形进度 -->
+    <div class="flex items-end justify-between px-1">
+        {tabs.map((tab) => {
+            const offset = C * (1 - tab.progress);
+            return (
+                <button
+                    type="button"
+                    class:list={[
+                        "relative w-10 h-11 flex items-center justify-center text-sm font-bold transition rounded-t-xl",
+                        tab.active
+                            ? "bg-[var(--card-bg)] text-90 z-10 -mb-[1px] border border-b-0 border-black/10 dark:border-white/10"
+                            : "text-50 hover:text-90",
+                    ]}
+                >
+                    {tab.progress > 0 && !tab.active && (
+                        <svg
+                            class="w-9 h-9 -rotate-90 absolute"
+                            viewBox="0 0 36 36"
+                        >
+                            <circle
+                                cx="18"
+                                cy="18"
+                                r={R}
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2.2"
+                                class="text-black/10 dark:text-white/10"
+                            />
+                            <circle
+                                cx="18"
+                                cy="18"
+                                r={R}
+                                fill="none"
+                                stroke="var(--primary)"
+                                stroke-width="2.2"
+                                stroke-linecap="round"
+                                stroke-dasharray={C}
+                                stroke-dashoffset={offset}
+                            />
+                        </svg>
+                    )}
+                    <span class="relative">{tab.index}</span>
+                </button>
+            );
+        })}
+    </div>
+
+    <!-- 下方连体卡片 -->
+    <div class="card-base card-shadow border border-black/10 dark:border-white/10 rounded-t-none rounded-b-2xl p-4">
+        <div class="font-bold text-90 mb-4 px-1">出发，构建 Arrava</div>
+
+        <ol class="flex flex-col gap-3">
+            {steps.map((step) => (
+                <li>
+                    <a
+                        href={step.href}
+                        class:list={[
+                            "flex items-start gap-2.5 text-sm leading-6 transition",
+                            step.active
+                                ? "text-90 font-medium"
+                                : "text-50 hover:text-90",
+                        ]}
+                    >
+                        <span
+                            class:list={[
+                                "w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-xs mt-0.5 border-2 transition",
+                                step.active
+                                    ? "border-[var(--primary)] text-90 font-bold"
+                                    : "border-black/15 dark:border-white/20 text-50",
+                            ]}
+                        >
+                            {step.index}
+                        </span>
+                        <span>{step.title}</span>
+                    </a>
+
+                    {step.subItems && step.subItems.length > 0 && (
+                        <ul class="mt-2 ml-9 space-y-1.5 list-[circle] text-sm text-50">
+                            {step.subItems.map((sub) => (
+                                <li>
+                                    <a
+                                        href={sub.href}
+                                        class="hover:text-[var(--primary)] transition"
+                                    >
+                                        {sub.label}
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </li>
+            ))}
+        </ol>
+    </div>
+</div>

@@ -1,0 +1,59 @@
+---
+import Footer from "@components/Footer.astro";
+import Navbar from "@components/Navbar.astro";
+import SideBar from "@components/widget/SideBar.astro";
+import Layout from "./Layout.astro";
+
+interface Props {
+    title?: string;
+    description?: string;
+    lang?: string;
+    setOGTypeArticle?: boolean;
+}
+
+const { title, description, lang, setOGTypeArticle } = Astro.props;
+---
+
+<Layout
+    title={title}
+    description={description}
+    lang={lang}
+    setOGTypeArticle={setOGTypeArticle}
+>
+    <slot slot="head" name="head" />
+
+    <!-- 顶部导航栏 -->
+    <div
+        id="top-row"
+        class="z-50 relative max-w-[var(--page-width)] px-0 md:px-4 mx-auto"
+    >
+        <div id="navbar-wrapper" class="sticky top-0 transition-all">
+            <Navbar />
+        </div>
+    </div>
+
+    <!-- 主体双栏区域 -->
+    <div class="relative w-full z-30 mt-4">
+        <div class="relative max-w-[var(--page-width)] mx-auto">
+            <div
+                id="main-grid"
+                class="transition duration-700 w-full grid grid-cols-[17.5rem_auto] grid-rows-[auto_1fr_auto] lg:grid-rows-[auto] mx-auto gap-4 px-0 md:px-4"
+            >
+                <SideBar class="mb-4 row-start-2 row-end-3 col-span-2 lg:row-start-1 lg:row-end-2 lg:col-span-1 lg:max-w-[17.5rem] onload-animation" />
+
+                <main class="col-span-2 lg:col-span-1 overflow-hidden">
+                    <div id="content-wrapper" class="onload-animation">
+                        <slot />
+                        <div class="footer col-span-2 onload-animation hidden lg:block">
+                            <Footer />
+                        </div>
+                    </div>
+                </main>
+
+                <div class="footer col-span-2 onload-animation block lg:hidden">
+                    <Footer />
+                </div>
+            </div>
+        </div>
+    </div>
+</Layout>

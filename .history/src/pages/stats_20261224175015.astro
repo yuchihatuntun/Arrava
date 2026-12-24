@@ -1,0 +1,381 @@
+---
+import Footer from "@components/Footer.astro";
+import Navbar from "@components/Navbar.astro";
+import { Icon } from "astro-icon/components";
+import { dashboardData } from "../data/dashboard";
+import Layout from "../layouts/Layout.astro";
+import { getSortedPosts, getTagList } from "../utils/content-utils";
+
+const posts = await getSortedPosts();
+const tags = await getTagList();
+
+// 自动统计博客真实数据
+const postCount = posts.length;
+const totalWords = posts.reduce((sum, post) => {
+    const clean = post.body.replace(/[#*`>\-[\]()]/g, "").trim();
+    return sum + clean.length;
+}, 0);
+const tagCount = tags.length;
+
+// 半圆仪表盘进度计算
+const goalPercent = Math.min(
+    100,
+    Math.round((postCount / Math.max(1, dashboardData.annualGoalTarget)) * 100),
+);
+const displayPercent = goalPercent > 0 ? goalPercent : 0;
+
+// 柱状图缩放
+const maxBar = Math.max(
+    ...dashboardData.monthlyActivity.map((m) => m.value),
+    1,
+);
+
+// 平滑折线图 SVG 坐标计算
+const svgW = 360;
+const svgH = 120;
+const padX = 16;
+const padY = 18;
+const pts = dashboardData.growthPoints;
+const maxVal = Math.max(...pts.map((p) => p.value), 1);
+const minVal = Math.min(...pts.map((p) => p.value), 0);
+const span = Math.max(maxVal - minVal, 1);
+
+const coords = pts.map((p, i) => ({
+    x: padX + (i * (svgW - padX * 2)) / Math.max(pts.length - 1, 1),
+    y: svgH - padY - ((p.value - minVal) / span) * (svgH - padY * 2),
+}));
+
+// 生成平滑三次贝塞尔路径
+const buildSmoothPath = (list: { x: number; y: number }[]) => {
+    if (list.length === 0) return "";
+    let d = `M ${list[0].x} ${list[0].y}`;
+    for (let i = 1; i < list.length; i++) {
+        const prev = list[i - 1];
+        const curr = list[i];
+        const cx = (prev.x + curr.x) / 2;
+        d += ` C ${cx} ${prev.y}, ${cx} ${curr.y}, ${curr.x} ${curr.y}`;
+    }
+    return d;
+};
+const linePath = buildSmoothPath(coords);
+
+// 半圆仪表盘弧长计算
+const gaugeRadius = 82;
+const gaugeArc = Math.PI * gaugeRadius;
+const gaugeOffset = gaugeArc * (1 - displayPercent / 100);
+---
+
+<Layout title="数据" description="Arrava 个人与站点数据概览">
+    <!-- 顶部导航栏 -->
+    <div
+        id="top-row"
+        class="z-50 fixed top-0 left-0 right-0 pointer-events-none"
+    >
+        <div class="max-w-[var(--page-width)] px-0 md:px-4 mx-auto pointer-events-auto">
+            <Navbar />
+        </div>
+    </div>
+
+    <!-- 主体宽屏 Bento 看板 -->
+    <main class="max-w-[var(--page-width)] mx-auto px-4 pt-24 pb-8 onload-animation">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            <!-- 左列（占 4/12）：柱状图 + 曲线图 -->
+            <div class="lg:col-span-4 flex flex-col gap-4">
+                <!-- 柱状图卡片 -->
+                <div class="card-base card-shadow p-6 flex-1 flex flex-col justify-between">
+                    <div>
+                        <h2 class="font-bold text-lg text-90">
+                            {dashboardData.monthlyActivityTitle}
+                        </h2>
+                        <p class="text-xs text-50 mt-1">
+                            {dashboardData.monthlyActivitySubtitle}
+                        </p>
+                    </div>
+
+                    <div class="mt-8 flex items-end justify-between gap-2.5 h-36 px-1">
+                        {dashboardData.monthlyActivity.map((item) => {
+                            const heightPct = Math.max(
+                                14,
+                                Math.round((item.value / maxBar) * 100),
+                            );
+                            return (
+                                <div class="flex-1 flex flex-col items-center gap-2 h-full justify-end group">
+                                    <div
+                                        title={`${item.label}：${item.value}`}
+                                        style={`height: ${heightPct}%;`}
+                                        class:list={[
+                                            "w-full max-w-[2.25rem] rounded-t-xl rounded-b-sm transition-all duration-300 group-hover:scale-y-105 origin-bottom",
+                                            item.highlight
+                                                ? "bg-gradient-to-b from-[var(--primary)] to-[oklch(0.86_0.06_var(--hue))] dark:to-[oklch(0.32_0.05_var(--hue))]"
+                                                : "bg-gradient-to-b from-[oklch(0.89_0.045_var(--hue))] to-transparent dark:from-[oklch(0.34_0.04_var(--hue))]",
+                                        ]}
+                                    />
+                                    <span class="text-xs text-50">
+                                        {item.label}
+                                    </span>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+
+                <!-- 平滑曲线图卡片 -->
+                <div class="card-base card-shadow p-6 flex-1 flex flex-col justify-between">
+                    <div>
+                        <h2 class="font-bold text-lg text-90">
+                            {dashboardData.growthTitle}
+                        </h2>
+                        <p class="text-xs text-50 mt-1">
+                            {dashboardData.growthSubtitle}
+                        </p>
+                    </div>
+
+                    <div class="mt-6">
+                        <svg
+                            viewBox={`0 0 ${svgW} ${svgH}`}
+                            class="w-full h-32 overflow-visible"
+                        >
+                            <defs>
+                                <linearGradient
+                                    id="growth-stroke"
+                                    x1="0%"
+                                    y1="0%"
+                                    x2="100%"
+                                    y2="0%"
+                                >
+                                    <stop
+                                        offset="0%"
+                                        stop-color="var(--primary)"
+                                        stop-opacity="0.95"
+                                    />
+                                    <stop
+                                        offset="65%"
+                                        stop-color="oklch(0.72 0.13 250)"
+                                        stop-opacity="0.7"
+                                    />
+                                    <stop
+                                        offset="100%"
+                                        stop-color="var(--primary)"
+                                        stop-opacity="0.15"
+                                    />
+                                </linearGradient>
+                            </defs>
+                            <path
+                                d={linePath}
+                                fill="none"
+                                stroke="url(#growth-stroke)"
+                                stroke-width="3.5"
+                                stroke-linecap="round"
+                            />
+                        </svg>
+                        <div class="flex justify-between px-2 mt-1">
+                            {pts.map((p) => (
+                                <span class="text-xs text-50">{p.label}</span>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右列（占 8/12）：总览大卡片 -->
+            <div class="lg:col-span-8 card-base card-shadow p-6 flex flex-col gap-5">
+                <div class="flex items-center justify-between">
+                    <h1 class="font-bold text-xl text-90 flex items-center gap-2.5">
+                        <span class="w-1 h-5 rounded-md bg-[var(--primary)] inline-block"></span>
+                        站点概览
+                    </h1>
+                    <span class="text-xs text-50">
+                        数据来自本地文章与手动配置
+                    </span>
+                </div>
+
+                <!-- 3 个 KPI 数字小卡片 -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div class="rounded-2xl bg-[var(--page-bg)] p-4 border border-black/[0.04] dark:border-white/[0.06]">
+                        <div class="text-xs text-50 font-medium">
+                            已发布文章
+                        </div>
+                        <div class="text-2xl font-bold text-90 mt-1.5">
+                            {postCount} 篇
+                        </div>
+                        <div class="text-[11px] text-50 mt-1">
+                            自动统计自 content/posts
+                        </div>
+                    </div>
+
+                    <div class="rounded-2xl bg-[var(--page-bg)] p-4 border border-black/[0.04] dark:border-white/[0.06]">
+                        <div class="text-xs text-50 font-medium">累计字数</div>
+                        <div class="text-2xl font-bold text-90 mt-1.5">
+                            {totalWords.toLocaleString()}
+                        </div>
+                        <div class="text-[11px] text-50 mt-1">
+                            当前公开文章正文总量
+                        </div>
+                    </div>
+
+                    <div class="rounded-2xl bg-[var(--page-bg)] p-4 border border-black/[0.04] dark:border-white/[0.06]">
+                        <div class="text-xs text-50 font-medium">标签总数</div>
+                        <div class="text-2xl font-bold text-90 mt-1.5">
+                            {tagCount} 个
+                        </div>
+                        <div class="text-[11px] text-50 mt-1">
+                            覆盖全站主题分类
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 中间双卡片：半圆进度条 + 近期投入列表 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 flex-1">
+                    <!-- 半圆仪表盘 -->
+                    <div class="rounded-2xl bg-[var(--page-bg)] p-5 border border-black/[0.04] dark:border-white/[0.06] flex flex-col justify-between">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-sm text-90">
+                                {dashboardData.annualGoalLabel}
+                            </span>
+                            <a
+                                href="/archive/"
+                                class="text-xs text-50 hover:text-[var(--primary)] transition"
+                            >
+                                查看全部
+                            </a>
+                        </div>
+
+                        <div class="relative flex flex-col items-center justify-center mt-4 mb-1">
+                            <svg
+                                viewBox="0 0 210 118"
+                                class="w-full max-w-[230px]"
+                            >
+                                <defs>
+                                    <linearGradient
+                                        id="gauge-grad"
+                                        x1="0%"
+                                        y1="0%"
+                                        x2="100%"
+                                        y2="0%"
+                                    >
+                                        <stop
+                                            offset="0%"
+                                            stop-color="oklch(0.76 0.12 var(--hue))"
+                                        />
+                                        <stop
+                                            offset="100%"
+                                            stop-color="var(--primary)"
+                                        />
+                                    </linearGradient>
+                                </defs>
+                                <!-- 底弧 -->
+                                <path
+                                    d="M 23 102 A 82 82 0 0 1 187 102"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="18"
+                                    stroke-linecap="round"
+                                    class="text-black/[0.06] dark:text-white/[0.08]"
+                                />
+                                <!-- 进度弧 -->
+                                <path
+                                    d="M 23 102 A 82 82 0 0 1 187 102"
+                                    fill="none"
+                                    stroke="url(#gauge-grad)"
+                                    stroke-width="18"
+                                    stroke-linecap="round"
+                                    stroke-dasharray={gaugeArc}
+                                    stroke-dashoffset={gaugeOffset}
+                                />
+                            </svg>
+                            <div class="absolute bottom-2 text-center">
+                                <div class="text-xs text-50">
+                                    {postCount} /{" "}
+                                    {dashboardData.annualGoalTarget} 篇
+                                </div>
+                                <div class="text-3xl font-bold text-90 leading-tight mt-0.5">
+                                    {displayPercent}%
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 近期投入列表 -->
+                    <div class="rounded-2xl bg-[var(--page-bg)] p-5 border border-black/[0.04] dark:border-white/[0.06] flex flex-col">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="font-bold text-sm text-90">
+                                {dashboardData.recentHighlightsTitle}
+                            </span>
+                            <a
+                                href="/about/"
+                                class="text-xs text-50 hover:text-[var(--primary)] transition"
+                            >
+                                更多
+                            </a>
+                        </div>
+
+                        <div class="flex flex-col gap-3 justify-center flex-1">
+                            {dashboardData.recentHighlights.map((item) => (
+                                <div class="flex items-center justify-between gap-3">
+                                    <div class="flex items-center gap-3 min-w-0">
+                                        <div
+                                            class="w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-white"
+                                            style={`background: ${item.color};`}
+                                        >
+                                            <Icon
+                                                name={item.icon}
+                                                class="text-lg"
+                                            />
+                                        </div>
+                                        <div class="min-w-0">
+                                            <div class="text-sm font-bold text-90 truncate">
+                                                {item.name}
+                                            </div>
+                                            <div class="text-[11px] text-50">
+                                                {item.period}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <span class="text-xs font-semibold text-75 whitespace-nowrap">
+                                        {item.metric}
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 底部状态条 -->
+                <div class="pt-1">
+                    <div class="text-sm font-bold text-90 mb-3">当前进度</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="rounded-xl bg-[var(--page-bg)] px-4 py-3 border border-black/[0.04] dark:border-white/[0.06]">
+                            <div class="text-[11px] text-50 mb-1.5">
+                                {dashboardData.projectBoard.todo.label}
+                            </div>
+                            <div class="flex items-center gap-2 text-sm font-bold text-90">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                                {dashboardData.projectBoard.todo.name}
+                            </div>
+                        </div>
+                        <div class="rounded-xl bg-[var(--page-bg)] px-4 py-3 border border-black/[0.04] dark:border-white/[0.06]">
+                            <div class="text-[11px] text-50 mb-1.5">
+                                {dashboardData.projectBoard.running.label}
+                            </div>
+                            <div class="flex items-center gap-2 text-sm font-bold text-90">
+                                <span class="w-2.5 h-2.5 rounded-full bg-[var(--primary)]"></span>
+                                {dashboardData.projectBoard.running.name}
+                            </div>
+                        </div>
+                        <div class="rounded-xl bg-[var(--page-bg)] px-4 py-3 border border-black/[0.04] dark:border-white/[0.06]">
+                            <div class="text-[11px] text-50 mb-1.5">
+                                {dashboardData.projectBoard.done.label}
+                            </div>
+                            <div class="flex items-center gap-2 text-sm font-bold text-90">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                                {dashboardData.projectBoard.done.name}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <Footer />
+    </main>
+</Layout>

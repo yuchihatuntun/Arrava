@@ -1,0 +1,119 @@
+---
+import Footer from "@components/Footer.astro";
+import Navbar from "@components/Navbar.astro";
+import SideBar from "@components/widget/SideBar.astro";
+import { siteConfig } from "../config";
+import {
+    BANNER_HEIGHT,
+    MAIN_PANEL_OVERLAPS_BANNER_HEIGHT,
+} from "../constants/constants";
+import { pathsEqual, url } from "../utils/url-utils";
+import Layout from "./Layout.astro";
+
+interface Props {
+    title?: string;
+    description?: string;
+    lang?: string;
+    setOGTypeArticle?: boolean;
+    headings?: MarkdownHeading[];
+}
+
+const { title, description, lang, setOGTypeArticle } = Astro.props;
+
+const isHomePage = pathsEqual(Astro.url.pathname, url("/"));
+const enableBanner = siteConfig.banner.enable;
+const bannerHeight = isHomePage ? "58vh" : `${BANNER_HEIGHT}vh`;
+const mainPanelTop = enableBanner
+    ? `calc(${bannerHeight} - ${MAIN_PANEL_OVERLAPS_BANNER_HEIGHT}rem)`
+    : "5.5rem";
+---
+
+<Layout
+    title={title}
+    description={description}
+    lang={lang}
+    setOGTypeArticle={setOGTypeArticle}
+>
+    <slot slot="head" name="head" />
+
+    <!-- 顶部导航栏（悬浮在 Banner 上方） -->
+    <div
+        id="top-row"
+        class="z-50 fixed top-0 left-0 right-0 pointer-events-none"
+    >
+        <div class="max-w-[var(--page-width)] px-0 md:px-4 mx-auto pointer-events-auto">
+            <Navbar />
+        </div>
+    </div>
+
+    <!-- 全宽顶部 Banner 大图 -->
+    {enableBanner && (
+        <div
+            class="relative w-full overflow-hidden z-10"
+            style={`height: ${bannerHeight};`}
+        >
+            <img
+                src={
+                    siteConfig.banner.src.startsWith("/")
+                        ? url(siteConfig.banner.src)
+                        : siteConfig.banner.src
+                }
+                alt="站点横幅"
+                class:list={[
+                    "w-full h-full object-cover",
+                    siteConfig.banner.position === "top" && "object-top",
+                    siteConfig.banner.position === "bottom" && "object-bottom",
+                    (!siteConfig.banner.position ||
+                        siteConfig.banner.position === "center") &&
+                        "object-center",
+                ]}
+            />
+            <!-- 可选：右下角图片来源角标 -->
+            {siteConfig.banner.credit.enable &&
+                siteConfig.banner.credit.text && (
+                    <a
+                        href={siteConfig.banner.credit.url || "#"}
+                        target={
+                            siteConfig.banner.credit.url ? "_blank" : undefined
+                        }
+                        rel="noopener noreferrer"
+                        class="absolute right-4 bottom-[calc(3.5rem+0.75rem)] px-3 h-8 rounded-full bg-black/55 hover:bg-black/70 text-white/80 text-xs flex items-center transition"
+                    >
+                        {siteConfig.banner.credit.text}
+                    </a>
+                )}
+        </div>
+    )}
+
+    <!-- 主体双栏区域（开启 Banner 时向上压住 Banner 底部边缘） -->
+    <div
+        class="relative w-full z-30"
+        style={
+            enableBanner
+                ? `margin-top: -${MAIN_PANEL_OVERLAPS_BANNER_HEIGHT}rem;`
+                : `padding-top: ${mainPanelTop};`
+        }
+    >
+        <div class="relative max-w-[var(--page-width)] mx-auto">
+            <div
+                id="main-grid"
+                class="transition duration-700 w-full grid grid-cols-[17.5rem_auto] grid-rows-[auto_1fr_auto] lg:grid-rows-[auto] mx-auto gap-4 px-0 md:px-4"
+            >
+                <SideBar class="mb-4 row-start-2 row-end-3 col-span-2 lg:row-start-1 lg:row-end-2 lg:col-span-1 lg:max-w-[17.5rem] onload-animation" />
+
+                <main class="col-span-2 lg:col-span-1 overflow-hidden">
+                    <div id="content-wrapper" class="onload-animation">
+                        <slot />
+                        <div class="footer col-span-2 onload-animation hidden lg:block">
+                            <Footer />
+                        </div>
+                    </div>
+                </main>
+
+                <div class="footer col-span-2 onload-animation block lg:hidden">
+                    <Footer />
+                </div>
+            </div>
+        </div>
+    </div>
+</Layout>

@@ -1,0 +1,103 @@
+---
+import GlobalStyles from "@components/GlobalStyles.astro";
+import { profileConfig, siteConfig } from "@/config";
+import {
+    AUTO_MODE,
+    DARK_MODE,
+    DEFAULT_THEME,
+    LIGHT_MODE,
+    PAGE_WIDTH,
+} from "../constants/constants";
+
+interface Props {
+    title?: string;
+    description?: string;
+    lang?: string;
+    setOGTypeArticle?: boolean;
+}
+
+let { title, description, lang, setOGTypeArticle } = Astro.props;
+
+const configHue = siteConfig.themeColor.hue;
+const pageTitle = title
+    ? `${title} - ${siteConfig.title}`
+    : `${siteConfig.title} - ${siteConfig.subtitle}`;
+
+if (!lang) {
+    lang = `${siteConfig.lang}`;
+}
+const siteLang = lang.replace("_", "-");
+---
+
+<!doctype html>
+<html
+    lang={siteLang}
+    class="bg-[var(--page-bg)] transition text-[14px] md:text-[16px]"
+>
+    <head>
+        <title>{pageTitle}</title>
+        <meta charset="UTF-8" />
+        <meta name="description" content={description || pageTitle} />
+        <meta name="author" content={profileConfig.name} />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="generator" content={Astro.generator} />
+
+        <meta property="og:site_name" content={siteConfig.title} />
+        <meta property="og:url" content={Astro.url} />
+        <meta property="og:title" content={pageTitle} />
+        <meta property="og:description" content={description || pageTitle} />
+        <meta
+            property="og:type"
+            content={setOGTypeArticle ? "article" : "website"}
+        />
+
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+        <GlobalStyles />
+
+        <!-- 在页面渲染前读取明暗模式与主题色相，避免刷新闪烁 -->
+        <script
+            is:inline
+            define:vars={{
+                DEFAULT_THEME,
+                LIGHT_MODE,
+                DARK_MODE,
+                AUTO_MODE,
+                configHue,
+            }}
+        >
+            const theme = localStorage.getItem("theme") || DEFAULT_THEME;
+            if (theme === DARK_MODE) {
+                document.documentElement.classList.add("dark");
+            } else if (theme === LIGHT_MODE) {
+                document.documentElement.classList.remove("dark");
+            } else if (
+                window.matchMedia("(prefers-color-scheme: dark)").matches
+            ) {
+                document.documentElement.classList.add("dark");
+            } else {
+                document.documentElement.classList.remove("dark");
+            }
+
+            const hue = localStorage.getItem("hue") || configHue;
+            document.documentElement.style.setProperty("--hue", String(hue));
+        </script>
+
+        <style
+            is:global
+            define:vars={{
+                configHue,
+                "page-width": `${PAGE_WIDTH}rem`,
+            }}
+        >
+            :root {
+                --hue: var(--configHue);
+            }
+        </style>
+
+        <slot name="head" />
+    </head>
+    <body class="min-h-screen transition text-[var(--deep-text)] dark:text-white/90">
+        <slot />
+    </body>
+</html>

@@ -1,0 +1,71 @@
+---
+import { execSync } from "node:child_process";
+
+const DAYS = 140; // 展示最近 20 周（20列 x 7行）
+const today = new Date();
+today.setHours(0, 0, 0, 0);
+
+// 统计每天的 git commit 次数
+const counts = new Map<string, number>();
+try {
+    const raw = execSync(
+        `git log --since="${DAYS} days ago" --format=%ad --date=short`,
+        {
+            encoding: "utf-8",
+            stdio: ["ignore", "pipe", "ignore"],
+        },
+    );
+    for (const line of raw.trim().split("\n")) {
+        if (!line) continue;
+        counts.set(line, (counts.get(line) ?? 0) + 1);
+    }
+} catch {
+    // 如果当前目录尚未 git init 或没有提交记录，则安全降级为空图
+}
+
+const formatKey = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+const cells: { date: string; count: number; level: number }[] = [];
+for (let i = DAYS - 1; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    const key = formatKey(d);
+    const c = counts.get(key) ?? 0;
+    const level = c === 0 ? 0 : c === 1 ? 1 : c <= 3 ? 2 : c <= 5 ? 3 : 4;
+    cells.push({ date: key, count: c, level });
+}
+
+const totalCommits = cells.reduce((sum, item) => sum + item.count, 0);
+---
+
+<div class="card-base card-shadow p-5 mb-4 onload-animation">
+    <div class="flex items-center justify-between mb-3">
+        <div class="font-bold text-90 text-sm flex items-center gap-2">
+            <span class="w-1 h-4 rounded-md bg-[var(--primary)] inline-block"></span>
+            站点更新热力图
+        </div>
+        <span class="text-xs text-50">近 20 周共 {totalCommits} 次提交</span>
+    </div>
+
+    <div class="overflow-x-auto pb-1">
+        <div class="grid grid-flow-col grid-rows-7 gap-1.5 w-max">
+            {cells.map((cell) => (
+                <div
+                    title={`${cell.date}：${cell.count} 次改动`}
+                    class:list={[
+                        "w-3.5 h-3.5 rounded-[3px] transition-transform hover:scale-125",
+                        cell.level === 0 && "bg-black/5 dark:bg-white/10",
+                        cell.level === 1 &&
+                            "bg-[oklch(0.88_0.06_var(--hue))] dark:bg-[oklch(0.32_0.06_var(--hue))]",
+                        cell.level === 2 &&
+                            "bg-[oklch(0.78_0.10_var(--hue))] dark:bg-[oklch(0.45_0.09_var(--hue))]",
+                        cell.level === 3 &&
+                            "bg-[oklch(0.68_0.13_var(--hue))] dark:bg-[oklch(0.60_0.12_var(--hue))]",
+                        cell.level === 4 && "bg-[var(--primary)]",
+                    ]}
+                />
+            ))}
+        </div>
+    </div>
+</div>
