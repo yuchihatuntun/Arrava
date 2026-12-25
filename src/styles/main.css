@@ -322,3 +322,104 @@
     margin: 1.25rem auto;
     max-width: 100%;
 }
+
+/* 去掉 prose 默认给行内代码加的反引号 */
+.prose :where(code):not(:where([class~="not-prose"] *))::before,
+.prose :where(code):not(:where([class~="not-prose"] *))::after {
+    content: none;
+}
+
+/* 提示框基础样式 */
+blockquote.admonition {
+    --admon-color: var(--primary);
+    --admon-bg: rgba(14, 165, 233, 0.08);
+    font-style: normal;
+    quotes: none;
+    position: relative;
+    margin: 1.25rem 0;
+    padding: 0.9rem 1.2rem;
+    border-left: 4px solid var(--admon-color);
+    border-radius: 0 0.75rem 0.75rem 0;
+    background: var(--admon-bg);
+    color: rgba(0, 0, 0, 0.8);
+}
+
+.dark blockquote.admonition {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+/* 去掉 prose 给 blockquote 内段落自动加的双引号 */
+blockquote.admonition p::before,
+blockquote.admonition p::after {
+    content: none;
+}
+
+/* 用 data-title 自动渲染标题 */
+blockquote.admonition::before {
+    content: attr(data-title);
+    display: block;
+    font-weight: 700;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    margin-bottom: 0.4rem;
+    color: var(--admon-color);
+}
+
+blockquote.admonition> :first-child {
+    margin-top: 0;
+}
+
+blockquote.admonition> :last-child {
+    margin-bottom: 0;
+}
+
+/* 5 种不同类型的配色 */
+blockquote.bdm-note {
+    --admon-color: #2563eb;
+    --admon-bg: rgba(37, 99, 235, 0.08);
+}
+
+.dark blockquote.bdm-note {
+    --admon-color: #60a5fa;
+    --admon-bg: rgba(59, 130, 246, 0.14);
+}
+
+blockquote.bdm-tip {
+    --admon-color: #16a34a;
+    --admon-bg: rgba(22, 163, 74, 0.08);
+}
+
+.dark blockquote.bdm-tip {
+    --admon-color: #4ade80;
+    --admon-bg: rgba(34, 197, 94, 0.14);
+}
+
+blockquote.bdm-important {
+    --admon-color: #9333ea;
+    --admon-bg: rgba(147, 51, 234, 0.08);
+}
+
+.dark blockquote.bdm-important {
+    --admon-color: #c084fc;
+    --admon-bg: rgba(168, 85, 247, 0.14);
+}
+
+blockquote.bdm-warning {
+    --admon-color: #d97706;
+    --admon-bg: rgba(217, 119, 6, 0.09);
+}
+
+.dark blockquote.bdm-warning {
+    --admon-color: #fbbf24;
+    --admon-bg: rgba(245, 158, 11, 0.14);
+}
+
+blockquote.bdm-caution {
+    --admon-color: #dc2626;
+    --admon-bg: rgba(220, 38, 38, 0.08);
+}
+
+.dark blockquote.bdm-caution {
+    --admon-color: #f87171;
+    --admon-bg: rgba(239, 68, 68, 0.14);
+}

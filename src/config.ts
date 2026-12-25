@@ -39,6 +39,10 @@ export const navBarConfig: NavBarConfig = {
             name: "数据",
             url: "/stats/",
         },
+        {
+            name: "计划",
+            url: "/planner/",
+        },
         LinkPreset.About,
         {
             name: "GitHub",
