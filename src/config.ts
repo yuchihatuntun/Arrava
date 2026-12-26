@@ -43,10 +43,18 @@ export const navBarConfig: NavBarConfig = {
             name: "计划",
             url: "/planner/",
         },
+        {
+            name: "笔记",
+            url: "/notes/",
+        },
+        {
+            name: "记账",
+            url: "/ledger/",
+        },
         LinkPreset.About,
         {
             name: "GitHub",
-            url: "https://github.com",
+            url: "https://github.com/yuchihatuntun/Arrava",
             external: true, // 外部链接会新标签页打开并带小图标
         },
     ],

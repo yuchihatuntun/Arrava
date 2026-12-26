@@ -1,0 +1,543 @@
+---
+import Footer from "@components/Footer.astro";
+import Navbar from "@components/Navbar.astro";
+import { Icon } from "astro-icon/components";
+import { siteConfig } from "../config";
+import { noteCategories, notesData } from "../data/notes";
+import Layout from "../layouts/Layout.astro";
+
+const clientPayload = JSON.stringify({
+    notes: notesData,
+    authorName: siteConfig.title || "Arrava",
+});
+---
+
+<Layout title="笔记" description="简短的图文与灵感卡片墙">
+    <!-- 顶部液态玻璃导航栏 -->
+    <div
+        id="top-row"
+        class="z-50 fixed top-3 left-0 right-0 pointer-events-none"
+    >
+        <div class="max-w-[var(--page-width)] px-0 md:px-4 mx-auto pointer-events-auto">
+            <Navbar />
+        </div>
+    </div>
+
+    <main class="max-w-[var(--page-width)] mx-auto px-4 pt-24 pb-10 onload-animation">
+        <!-- 顶部分类频道栏（仿小红书横向频道） -->
+        <div
+            class="flex items-center gap-2 overflow-x-auto pb-3 mb-5 no-scrollbar"
+            id="notes-tabs"
+        >
+            {noteCategories.map((cat, idx) => (
+                <button
+                    type="button"
+                    data-cat={cat}
+                    class:list={[
+                        "note-tab shrink-0 px-4 h-9 rounded-full text-sm font-semibold transition active:scale-95",
+                        idx === 0
+                            ? "is-active bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
+                            : "text-75 hover:text-90 hover:bg-black/[0.05] dark:hover:bg-white/[0.08]",
+                    ]}
+                >
+                    {cat}
+                </button>
+            ))}
+        </div>
+
+        <!-- 瀑布流容器 -->
+        <div
+            id="notes-masonry"
+            class="columns-2 md:columns-3 lg:columns-4 gap-4 space-y-4"
+        >
+            {notesData.map((note) => {
+                const hasImages = note.images && note.images.length > 0;
+                const isMulti = note.images && note.images.length > 1;
+                return (
+                    <article
+                        data-note-id={note.id}
+                        data-category={note.category}
+                        class="note-card break-inside-avoid card-base card-shadow overflow-hidden cursor-pointer group border border-black/[0.05] dark:border-white/[0.07] transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
+                    >
+                        <!-- 封面区：有图展示图片，无图展示彩底大字卡片 -->
+                        <div class="relative overflow-hidden">
+                            {hasImages ? (
+                                <img
+                                    src={note.images![0]}
+                                    alt={note.title}
+                                    loading="lazy"
+                                    class="w-full h-auto block object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                                />
+                            ) : (
+                                <div
+                                    style={`background:${note.textCover?.bg || "var(--btn-regular-bg)"};color:${note.textCover?.color || "inherit"};`}
+                                    class="px-5 py-9 min-h-[11.5rem] flex flex-col justify-between relative"
+                                >
+                                    <span
+                                        class="text-4xl font-serif leading-none opacity-40 select-none"
+                                        style={`color:${note.textCover?.accent || "currentColor"};`}
+                                    >
+                                        “
+                                    </span>
+                                    <p class="text-[1.12rem] font-extrabold leading-relaxed whitespace-pre-line my-2">
+                                        {note.textCover?.text || note.title}
+                                    </p>
+                                    <span
+                                        class="w-6 h-1 rounded-full opacity-50"
+                                        style={`background:${note.textCover?.accent || "currentColor"};`}
+                                    />
+                                </div>
+                            )}
+
+                            {isMulti && (
+                                <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-black/55 text-white text-[10px] font-semibold backdrop-blur-sm">
+                                    1/{note.images!.length}
+                                </span>
+                            )}
+                        </div>
+
+                        <!-- 卡片底部信息 -->
+                        <div class="p-3">
+                            <h2 class="text-[13.5px] font-bold text-90 leading-snug line-clamp-2 group-hover:text-[var(--primary)] transition-colors">
+                                {note.title}
+                            </h2>
+                            <div class="flex items-center justify-between gap-2 mt-2.5">
+                                <span class="text-[11px] text-50 truncate">
+                                    {note.date.slice(5)} · {note.category}
+                                </span>
+                                <button
+                                    type="button"
+                                    data-like-id={note.id}
+                                    aria-label="点赞"
+                                    class="note-like-btn inline-flex items-center gap-1 text-xs text-50 hover:text-rose-500 transition active:scale-90 shrink-0"
+                                >
+                                    <Icon
+                                        name="material-symbols:favorite-outline-rounded"
+                                        class="like-icon-outline text-[15px]"
+                                    />
+                                    <Icon
+                                        name="material-symbols:favorite-rounded"
+                                        class="like-icon-filled text-[15px] text-rose-500 hidden"
+                                    />
+                                    <span class="like-count tabular-nums">
+                                        {note.likes}
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+                );
+            })}
+        </div>
+
+        <div id="notes-empty" class="hidden py-20 text-center text-sm text-50">
+            这个分类下暂时还没有笔记
+        </div>
+
+        <Footer />
+    </main>
+
+    <!-- 双栏图文详情弹窗（仿小红书点开样式） -->
+    <div
+        id="note-modal"
+        aria-hidden="true"
+        class="fixed inset-0 z-[90] flex items-center justify-center p-3 md:p-6 bg-black/55 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-200"
+    >
+        <div
+            id="note-modal-panel"
+            class="w-full max-w-[58rem] max-h-[90vh] rounded-2xl overflow-hidden bg-[var(--card-bg)] shadow-2xl border border-black/[0.06] dark:border-white/[0.08] flex flex-col md:flex-row scale-95 transition-transform duration-250"
+        >
+            <!-- 左栏：图片轮播 / 纯文字大图封面 -->
+            <div class="md:w-[56%] bg-neutral-100 dark:bg-neutral-900 relative flex items-center justify-center min-h-[16rem] md:min-h-[34rem] max-h-[45vh] md:max-h-[90vh] overflow-hidden">
+                <div
+                    id="modal-media"
+                    class="w-full h-full flex items-center justify-center"
+                ></div>
+
+                <button
+                    type="button"
+                    id="modal-prev-img"
+                    aria-label="上一张"
+                    class="hidden absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/45 hover:bg-black/65 text-white flex items-center justify-center transition backdrop-blur-sm"
+                >
+                    <Icon
+                        name="material-symbols:chevron-left-rounded"
+                        class="text-2xl"
+                    />
+                </button>
+                <button
+                    type="button"
+                    id="modal-next-img"
+                    aria-label="下一张"
+                    class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/45 hover:bg-black/65 text-white flex items-center justify-center transition backdrop-blur-sm"
+                >
+                    <Icon
+                        name="material-symbols:chevron-right-rounded"
+                        class="text-2xl"
+                    />
+                </button>
+
+                <div
+                    id="modal-dots"
+                    class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/40 backdrop-blur-sm"
+                ></div>
+            </div>
+
+            <!-- 右栏：作者 + 正文 + 标签 + 底部操作条 -->
+            <div class="md:w-[44%] flex flex-col max-h-[45vh] md:max-h-[90vh]">
+                <!-- 头部 -->
+                <div class="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-8 h-8 rounded-full bg-[var(--primary)]/15 text-[var(--primary)] font-black text-xs flex items-center justify-center shrink-0">
+                            {siteConfig.title?.slice(0, 1) || "A"}
+                        </span>
+                        <div class="min-w-0">
+                            <div class="text-sm font-bold text-90 truncate">
+                                {siteConfig.title || "Arrava"}
+                            </div>
+                            <div
+                                id="modal-cat"
+                                class="text-[11px] text-50"
+                            ></div>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        id="modal-close"
+                        aria-label="关闭"
+                        class="w-8 h-8 rounded-full flex items-center justify-center text-75 hover:bg-black/[0.06] dark:hover:bg-white/[0.1] transition active:scale-90"
+                    >
+                        <Icon
+                            name="material-symbols:close-rounded"
+                            class="text-xl"
+                        />
+                    </button>
+                </div>
+
+                <!-- 正文可滚动区 -->
+                <div class="flex-1 overflow-y-auto px-5 py-4">
+                    <h2
+                        id="modal-title"
+                        class="text-lg font-bold text-90 leading-snug mb-3"
+                    ></h2>
+                    <div
+                        id="modal-content"
+                        class="text-sm text-75 leading-[1.8] whitespace-pre-line"
+                    ></div>
+                    <div
+                        id="modal-tags"
+                        class="flex flex-wrap gap-1.5 mt-4"
+                    ></div>
+                    <div
+                        id="modal-meta"
+                        class="text-xs text-50 mt-4 pt-3 border-t border-dashed border-[var(--line-divider)]"
+                    ></div>
+                </div>
+
+                <!-- 底部操作栏 -->
+                <div class="px-5 py-3 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
+                    <span class="text-xs text-50">
+                        静态图文笔记 · 本地点赞记忆
+                    </span>
+                    <button
+                        type="button"
+                        id="modal-like-btn"
+                        class="inline-flex items-center gap-1.5 px-3.5 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.08] text-xs font-semibold text-75 hover:text-rose-500 transition active:scale-95"
+                    >
+                        <Icon
+                            name="material-symbols:favorite-outline-rounded"
+                            class="modal-like-outline text-base"
+                        />
+                        <Icon
+                            name="material-symbols:favorite-rounded"
+                            class="modal-like-filled text-base text-rose-500 hidden"
+                        />
+                        <span id="modal-like-count" class="tabular-nums">
+                            0
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</Layout>
+
+<style>
+    .no-scrollbar::-webkit-scrollbar {
+        display: none;
+    }
+    .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+</style>
+
+<script define:vars={{ clientPayload }}>
+    const { notes } = JSON.parse(clientPayload);
+    const noteMap = new Map(notes.map((n) => [n.id, n]));
+    const LIKE_STORAGE_KEY = "arrava-notes-liked";
+
+    function getLikedSet() {
+        try {
+            const raw = localStorage.getItem(LIKE_STORAGE_KEY);
+            return new Set(raw ? JSON.parse(raw) : []);
+        } catch {
+            return new Set();
+        }
+    }
+
+    function saveLikedSet(set) {
+        try {
+            localStorage.setItem(LIKE_STORAGE_KEY, JSON.stringify([...set]));
+        } catch {
+            // 忽略存储异常
+        }
+    }
+
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    function formatNoteContent(text) {
+        return escapeHtml(text).replace(
+            /#([^\s#]+)/g,
+            '<span class="text-[var(--primary)] font-medium">#$1</span>',
+        );
+    }
+
+    const likedSet = getLikedSet();
+    let currentNote = null;
+    let currentImgIdx = 0;
+
+    function syncAllLikeButtons() {
+        document.querySelectorAll(".note-like-btn").forEach((btn) => {
+            const id = btn.dataset.likeId;
+            const note = noteMap.get(id);
+            if (!note) return;
+            const isLiked = likedSet.has(id);
+            btn.querySelector(".like-icon-outline")?.classList.toggle(
+                "hidden",
+                isLiked,
+            );
+            btn.querySelector(".like-icon-filled")?.classList.toggle(
+                "hidden",
+                !isLiked,
+            );
+            btn.classList.toggle("text-rose-500", isLiked);
+            const countEl = btn.querySelector(".like-count");
+            if (countEl)
+                countEl.textContent = String(note.likes + (isLiked ? 1 : 0));
+        });
+
+        if (currentNote) {
+            const isLiked = likedSet.has(currentNote.id);
+            const mBtn = document.getElementById("modal-like-btn");
+            mBtn?.querySelector(".modal-like-outline")?.classList.toggle(
+                "hidden",
+                isLiked,
+            );
+            mBtn?.querySelector(".modal-like-filled")?.classList.toggle(
+                "hidden",
+                !isLiked,
+            );
+            mBtn?.classList.toggle("text-rose-500", isLiked);
+            const mCount = document.getElementById("modal-like-count");
+            if (mCount)
+                mCount.textContent = String(
+                    currentNote.likes + (isLiked ? 1 : 0),
+                );
+        }
+    }
+
+    function toggleLike(id) {
+        if (!noteMap.has(id)) return;
+        if (likedSet.has(id)) likedSet.delete(id);
+        else likedSet.add(id);
+        saveLikedSet(likedSet);
+        syncAllLikeButtons();
+    }
+
+    // 分类筛选
+    const tabs = document.querySelectorAll(".note-tab");
+    const cards = document.querySelectorAll(".note-card");
+    const emptyEl = document.getElementById("notes-empty");
+    const activeTabCls = [
+        "is-active",
+        "bg-neutral-900",
+        "text-white",
+        "dark:bg-white",
+        "dark:text-neutral-900",
+    ];
+    const inactiveTabCls = [
+        "text-75",
+        "hover:text-90",
+        "hover:bg-black/[0.05]",
+        "dark:hover:bg-white/[0.08]",
+    ];
+
+    tabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+            const cat = tab.dataset.cat || "全部";
+            tabs.forEach((t) => {
+                const active = t === tab;
+                activeTabCls.forEach((c) => t.classList.toggle(c, active));
+                inactiveTabCls.forEach((c) => t.classList.toggle(c, !active));
+            });
+            let visible = 0;
+            cards.forEach((card) => {
+                const match = cat === "全部" || card.dataset.category === cat;
+                card.style.display = match ? "" : "none";
+                if (match) visible++;
+            });
+            emptyEl?.classList.toggle("hidden", visible > 0);
+        });
+    });
+
+    // 弹窗图片渲染
+    const modal = document.getElementById("note-modal");
+    const modalPanel = document.getElementById("note-modal-panel");
+    const modalMedia = document.getElementById("modal-media");
+    const prevBtn = document.getElementById("modal-prev-img");
+    const nextBtn = document.getElementById("modal-next-img");
+    const dotsEl = document.getElementById("modal-dots");
+
+    function renderModalMedia() {
+        if (!currentNote || !modalMedia) return;
+        const imgs = currentNote.images || [];
+        if (imgs.length > 0) {
+            modalMedia.innerHTML = `<img src="${escapeHtml(imgs[currentImgIdx])}" alt="${escapeHtml(currentNote.title)}" class="w-full h-full object-contain max-h-[45vh] md:max-h-[90vh]" />`;
+            const isMulti = imgs.length > 1;
+            prevBtn?.classList.toggle("hidden", !isMulti);
+            nextBtn?.classList.toggle("hidden", !isMulti);
+            if (dotsEl) {
+                dotsEl.classList.toggle("hidden", !isMulti);
+                dotsEl.classList.toggle("flex", isMulti);
+                dotsEl.innerHTML = imgs
+                    .map(
+                        (_, i) =>
+                            `<span class="w-1.5 h-1.5 rounded-full transition ${i === currentImgIdx ? "bg-white scale-125" : "bg-white/45"}"></span>`,
+                    )
+                    .join("");
+            }
+        } else {
+            prevBtn?.classList.add("hidden");
+            nextBtn?.classList.add("hidden");
+            dotsEl?.classList.add("hidden");
+            dotsEl?.classList.remove("flex");
+            const tc = currentNote.textCover || {};
+            modalMedia.innerHTML = `
+				<div style="background:${escapeHtml(tc.bg || "var(--btn-regular-bg)")};color:${escapeHtml(tc.color || "inherit")};" class="w-full h-full p-8 md:p-12 flex flex-col justify-between min-h-[16rem] md:min-h-[34rem]">
+					<span class="text-6xl font-serif leading-none opacity-35 select-none" style="color:${escapeHtml(tc.accent || "currentColor")};">“</span>
+					<p class="text-2xl md:text-3xl font-black leading-relaxed whitespace-pre-line">${escapeHtml(tc.text || currentNote.title)}</p>
+					<span class="w-10 h-1.5 rounded-full opacity-50" style="background:${escapeHtml(tc.accent || "currentColor")};"></span>
+				</div>
+			`;
+        }
+    }
+
+    function openModal(id) {
+        const note = noteMap.get(id);
+        if (!note || !modal || !modalPanel) return;
+        currentNote = note;
+        currentImgIdx = 0;
+
+        document.getElementById("modal-cat").textContent = note.category;
+        document.getElementById("modal-title").textContent = note.title;
+        document.getElementById("modal-content").innerHTML = formatNoteContent(
+            note.content,
+        );
+        document.getElementById("modal-meta").textContent = [
+            note.date,
+            note.location,
+        ]
+            .filter(Boolean)
+            .join(" · ");
+
+        const tagsEl = document.getElementById("modal-tags");
+        if (tagsEl) {
+            tagsEl.innerHTML = (note.tags || [])
+                .map(
+                    (t) =>
+                        `<span class="px-2.5 py-0.5 rounded-full text-xs bg-[var(--page-bg)] text-75 border border-black/[0.05] dark:border-white/[0.08]">#${escapeHtml(t)}</span>`,
+                )
+                .join("");
+        }
+
+        renderModalMedia();
+        syncAllLikeButtons();
+
+        modal.classList.remove("opacity-0", "pointer-events-none");
+        modalPanel.classList.remove("scale-95");
+        modal.setAttribute("aria-hidden", "false");
+        document.body.style.overflow = "hidden";
+    }
+
+    function closeModal() {
+        if (!modal || !modalPanel) return;
+        modal.classList.add("opacity-0", "pointer-events-none");
+        modalPanel.classList.add("scale-95");
+        modal.setAttribute("aria-hidden", "true");
+        document.body.style.overflow = "";
+        currentNote = null;
+    }
+
+    // 卡片点击（点心形按钮时不打开弹窗）
+    cards.forEach((card) => {
+        card.addEventListener("click", (e) => {
+            if (e.target.closest(".note-like-btn")) return;
+            openModal(card.dataset.noteId);
+        });
+    });
+
+    document.querySelectorAll(".note-like-btn").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            toggleLike(btn.dataset.likeId);
+        });
+    });
+
+    document.getElementById("modal-like-btn")?.addEventListener("click", () => {
+        if (currentNote) toggleLike(currentNote.id);
+    });
+
+    document
+        .getElementById("modal-close")
+        ?.addEventListener("click", closeModal);
+    modal?.addEventListener("click", (e) => {
+        if (e.target === modal) closeModal();
+    });
+
+    prevBtn?.addEventListener("click", () => {
+        if (!currentNote?.images?.length) return;
+        currentImgIdx =
+            (currentImgIdx - 1 + currentNote.images.length) %
+            currentNote.images.length;
+        renderModalMedia();
+    });
+    nextBtn?.addEventListener("click", () => {
+        if (!currentNote?.images?.length) return;
+        currentImgIdx = (currentImgIdx + 1) % currentNote.images.length;
+        renderModalMedia();
+    });
+
+    document.addEventListener("keydown", (e) => {
+        if (!currentNote) return;
+        if (e.key === "Escape") closeModal();
+        if (e.key === "ArrowLeft" && currentNote.images?.length > 1) {
+            currentImgIdx =
+                (currentImgIdx - 1 + currentNote.images.length) %
+                currentNote.images.length;
+            renderModalMedia();
+        }
+        if (e.key === "ArrowRight" && currentNote.images?.length > 1) {
+            currentImgIdx = (currentImgIdx + 1) % currentNote.images.length;
+            renderModalMedia();
+        }
+    });
+
+    syncAllLikeButtons();
+</script>

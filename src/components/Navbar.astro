@@ -18,17 +18,18 @@ const links: NavBarLink[] = navBarConfig.links.map(
 ---
 
 <div id="navbar" class="z-50 onload-animation">
-    <div class="absolute h-8 left-0 right-0 -top-8 bg-[var(--card-bg)] transition"></div>
+    <div class="absolute h-8 left-0 right-0 -top-8 transition"></div>
     <div
+        id="navbar-wrapper"
         class:list={[
             className,
-            "card-base card-shadow !overflow-visible max-w-[var(--page-width)] h-[4.5rem] !rounded-t-none mx-auto flex items-center justify-between px-4",
+            "liquid-glass mx-auto mt-3 px-4 md:px-6 h-[4rem] flex items-center justify-between overflow-visible",
         ]}
     >
         <!-- 左侧：站点标题 -->
         <a
             href={url("/")}
-            class="btn-plain scale-animation rounded-lg h-[3.25rem] px-5 font-bold active:scale-95"
+            class="liquid-pill scale-animation rounded-lg h-[3.25rem] px-5 font-bold active:scale-95 flex items-center justify-center"
         >
             <div class="flex flex-row text-[var(--primary)] items-center text-md">
                 <Icon
@@ -40,24 +41,22 @@ const links: NavBarLink[] = navBarConfig.links.map(
         </a>
 
         <!-- 中间：导航链接 -->
-        <div class="hidden md:flex items-center">
+        <div class="hidden md:flex items-center gap-2">
             {links.map((l) => (
                 <a
                     aria-label={l.name}
                     href={l.external ? l.url : url(l.url)}
                     target={l.external ? "_blank" : undefined}
                     rel={l.external ? "noopener noreferrer" : undefined}
-                    class="btn-plain scale-animation rounded-lg h-11 font-bold px-5 active:scale-95"
+                    class="liquid-pill px-4 h-9 flex items-center text-sm font-bold text-90 hover:text-[var(--primary)] active:scale-95"
                 >
-                    <div class="flex items-center">
-                        {l.name}
-                        {l.external && (
-                            <Icon
-                                name="fa6-solid:arrow-up-right-from-square"
-                                class="text-[0.75rem] transition -translate-y-[1px] ml-1.5 text-black/25 dark:text-white/25"
-                            />
-                        )}
-                    </div>
+                    {l.name}
+                    {l.external && (
+                        <Icon
+                            name="fa6-solid:arrow-up-right-from-square"
+                            class="text-[0.75rem] transition -translate-y-[1px] ml-1.5 text-black/25 dark:text-white/25"
+                        />
+                    )}
                 </a>
             ))}
         </div>
@@ -67,16 +66,48 @@ const links: NavBarLink[] = navBarConfig.links.map(
             <button
                 aria-label="切换明暗模式"
                 id="scheme-switch"
-                class="btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90"
+                type="button"
+                class="lg-toggle relative h-11 w-[4.5rem] rounded-full flex items-center cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]/50"
             >
-                <Icon
-                    name="material-symbols:wb-sunny-outline-rounded"
-                    class="text-[1.25rem] block dark:hidden"
-                />
-                <Icon
-                    name="material-symbols:dark-mode-outline-rounded"
-                    class="text-[1.25rem] hidden dark:block"
-                />
+                <!-- 内层玻璃轨道（裁切云朵、星星与流光） -->
+                <span class="lg-toggle-track absolute inset-[3px] rounded-full overflow-hidden pointer-events-none">
+                    <!-- 环境光晕层（白天的暖阳雾气 / 夜晚的靛紫星云） -->
+                    <span class="lg-toggle-glow"></span>
+
+                    <!-- 白天：分层漂浮云朵 -->
+                    <span class="lg-toggle-clouds absolute inset-0">
+                        <span class="lg-cloud lg-cloud-1"></span>
+                        <span class="lg-cloud lg-cloud-2"></span>
+                        <span class="lg-cloud lg-cloud-3"></span>
+                    </span>
+
+                    <!-- 夜晚：错峰闪烁星光 -->
+                    <span class="lg-toggle-stars absolute inset-0">
+                        <span class="lg-star lg-star-1"></span>
+                        <span class="lg-star lg-star-2"></span>
+                        <span class="lg-star lg-star-3"></span>
+                        <span class="lg-star lg-star-4"></span>
+                        <span class="lg-star lg-star-5"></span>
+                    </span>
+
+                    <!-- 悬停斜向玻璃流光 -->
+                    <span class="lg-toggle-sheen"></span>
+                </span>
+
+                <!-- 液态玻璃水滴滑块 -->
+                <span
+                    id="scheme-knob"
+                    class="lg-toggle-knob relative z-10 ml-[3px] h-[calc(100%-6px)] aspect-square rounded-full flex items-center justify-center pointer-events-none"
+                >
+                    <Icon
+                        name="material-symbols:wb-sunny-outline-rounded"
+                        class="lg-icon-sun text-[1.15rem] text-amber-500"
+                    />
+                    <Icon
+                        name="material-symbols:dark-mode-outline-rounded"
+                        class="lg-icon-moon text-[1.15rem] text-indigo-300 absolute"
+                    />
+                </span>
             </button>
         </div>
     </div>

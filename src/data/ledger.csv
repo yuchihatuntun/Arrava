@@ -1,0 +1,10 @@
+id,type,title,amount,currency,category,account,date,cycle,status,note
+l001,expense,早餐豆浆油条,8.50,CNY,餐饮,支付宝,2026-12-21,,,
+l002,expense,图书馆旁咖啡,16.00,CNY,餐饮,微信支付,2026-12-22,,,
+l003,expense,食堂午饭,18.50,CNY,餐饮,校园卡,2026-12-23,,,
+l004,expense,技术书电子版,39.00,CNY,学习,支付宝,2026-12-24,,,
+l005,expense,晚饭麻辣烫,26.00,CNY,餐饮,微信支付,2026-12-25,,,
+l006,income,项目劳务补贴,2400.00,CNY,收入,银行卡,2026-12-05,,,
+l007,expense,地铁通勤充值,100.00,CNY,交通,支付宝,2026-12-10,,,
+s001,subscription,云服务器月租,45.00,CNY,订阅,信用卡,2026-12-28,monthly,active,博客备用节点
+s002,subscription,音乐会员,15.00,CNY,订阅,微信支付,2026-12-15,monthly,paid,自动续费

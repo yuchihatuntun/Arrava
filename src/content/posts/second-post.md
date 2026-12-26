@@ -142,3 +142,12 @@ npm run build
 
 [^1]: 这是第一个脚注的内容，会由 `remark-gfm` 自动汇总到文章底部。
 [^2]: 脚注里同样可以放行内代码 `katex.css` 或 [链接](https://github.com)。
+
+## PDF 阅读支持
+
+<iframe
+  src="/pdfs/note.pdf"
+  width="100%"
+  height="680px"
+  style="border: 1px solid var(--line-divider); border-radius: 0.75rem;"
+></iframe>

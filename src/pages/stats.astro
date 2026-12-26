@@ -2,380 +2,622 @@
 import Footer from "@components/Footer.astro";
 import Navbar from "@components/Navbar.astro";
 import { Icon } from "astro-icon/components";
-import { dashboardData } from "../data/dashboard";
 import Layout from "../layouts/Layout.astro";
-import { getSortedPosts, getTagList } from "../utils/content-utils";
+import { getYearReviewStats } from "../utils/year-stats";
 
-const posts = await getSortedPosts();
-const tags = await getTagList();
+const stats = await getYearReviewStats(new Date().getFullYear());
+const maxMonthlyCommits = Math.max(...stats.monthly.map((m) => m.commits), 1);
 
-// 自动统计博客真实数据
-const postCount = posts.length;
-const totalWords = posts.reduce((sum, post) => {
-    const clean = post.body.replace(/[#*`>\-[\]()]/g, "").trim();
-    return sum + clean.length;
-}, 0);
-const tagCount = tags.length;
+const ticketSerial = `ARV-${stats.year}-${String(stats.commits.total).padStart(4, "0")}`;
+const readingMinutes = Math.max(1, Math.round(stats.posts.totalWords / 350));
 
-// 半圆仪表盘进度计算
-const goalPercent = Math.min(
-    100,
-    Math.round((postCount / Math.max(1, dashboardData.annualGoalTarget)) * 100),
-);
-const displayPercent = goalPercent > 0 ? goalPercent : 0;
-
-// 柱状图缩放
-const maxBar = Math.max(
-    ...dashboardData.monthlyActivity.map((m) => m.value),
-    1,
-);
-
-// 平滑折线图 SVG 坐标计算
-const svgW = 360;
-const svgH = 120;
-const padX = 16;
-const padY = 18;
-const pts = dashboardData.growthPoints;
-const maxVal = Math.max(...pts.map((p) => p.value), 1);
-const minVal = Math.min(...pts.map((p) => p.value), 0);
-const span = Math.max(maxVal - minVal, 1);
-
-const coords = pts.map((p, i) => ({
-    x: padX + (i * (svgW - padX * 2)) / Math.max(pts.length - 1, 1),
-    y: svgH - padY - ((p.value - minVal) / span) * (svgH - padY * 2),
-}));
-
-// 生成平滑三次贝塞尔路径
-const buildSmoothPath = (list: { x: number; y: number }[]) => {
-    if (list.length === 0) return "";
-    let d = `M ${list[0].x} ${list[0].y}`;
-    for (let i = 1; i < list.length; i++) {
-        const prev = list[i - 1];
-        const curr = list[i];
-        const cx = (prev.x + curr.x) / 2;
-        d += ` C ${cx} ${prev.y}, ${cx} ${curr.y}, ${curr.x} ${curr.y}`;
-    }
-    return d;
-};
-const linePath = buildSmoothPath(coords);
-
-// 半圆仪表盘弧长计算
-const gaugeRadius = 82;
-const gaugeArc = Math.PI * gaugeRadius;
-const gaugeOffset = gaugeArc * (1 - displayPercent / 100);
+// 确定性伪随机条形码宽度
+const barcodeBars = Array.from({ length: 42 }, (_, i) => {
+    const v =
+        ((i * 17 + stats.commits.total + stats.posts.totalAll * 7) % 5) + 1;
+    return v <= 2 ? 1.5 : v === 3 ? 2.5 : v === 4 ? 4 : 5;
+});
 ---
 
-<Layout title="数据" description="Arrava 个人与站点数据概览">
+<Layout
+    title={`${stats.year} 年度票根`}
+    description={`Arrava ${stats.year} 年度回顾与站点真实数据`}
+>
     <!-- 顶部导航栏 -->
     <div
         id="top-row"
-        class="z-50 fixed top-0 left-0 right-0 pointer-events-none"
+        class="z-50 fixed top-3 left-0 right-0 pointer-events-none"
     >
         <div class="max-w-[var(--page-width)] px-0 md:px-4 mx-auto pointer-events-auto">
             <Navbar />
         </div>
     </div>
 
-    <!-- 主体宽屏 Bento 看板 -->
-    <main class="max-w-[var(--page-width)] mx-auto px-4 pt-24 pb-8 onload-animation">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-            <!-- 左列（占 4/12）：柱状图 + 曲线图 -->
-            <div class="lg:col-span-4 flex flex-col gap-4">
-                <!-- 柱状图卡片 -->
-                <div class="card-base card-shadow p-6 flex-1 flex flex-col justify-between">
-                    <div>
-                        <h2 class="font-bold text-lg text-90">
-                            {dashboardData.monthlyActivityTitle}
-                        </h2>
-                        <p class="text-xs text-50 mt-1">
-                            {dashboardData.monthlyActivitySubtitle}
-                        </p>
-                    </div>
-
-                    <div class="mt-8 flex items-end justify-between gap-2.5 h-36 px-1">
-                        {dashboardData.monthlyActivity.map((item) => {
-                            const heightPct = Math.max(
-                                14,
-                                Math.round((item.value / maxBar) * 100),
-                            );
-                            return (
-                                <div class="flex-1 flex flex-col items-center gap-2 h-full justify-end group">
-                                    <div
-                                        title={`${item.label}：${item.value}`}
-                                        style={`height: ${heightPct}%;`}
-                                        class:list={[
-                                            "w-full max-w-[2.25rem] rounded-t-xl rounded-b-sm transition-all duration-300 group-hover:scale-y-105 origin-bottom",
-                                            item.highlight
-                                                ? "bg-gradient-to-b from-[var(--primary)] to-[oklch(0.86_0.06_var(--hue))] dark:to-[oklch(0.32_0.05_var(--hue))]"
-                                                : "bg-gradient-to-b from-[oklch(0.89_0.045_var(--hue))] to-transparent dark:from-[oklch(0.34_0.04_var(--hue))]",
-                                        ]}
-                                    />
-                                    <span class="text-xs text-50">
-                                        {item.label}
-                                    </span>
-                                </div>
-                            );
-                        })}
-                    </div>
+    <main class="max-w-[60rem] mx-auto px-4 pt-24 pb-10">
+        <!-- 顶部操作条 -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+                <div class="text-[11px] font-bold tracking-[0.22em] uppercase text-50">
+                    YEAR IN REVIEW · BOARDING PASS
                 </div>
+                <h1 class="text-2xl font-bold text-90 mt-0.5">
+                    {stats.year} 年度回顾
+                </h1>
+            </div>
 
-                <!-- 平滑曲线图卡片 -->
-                <div class="card-base card-shadow p-6 flex-1 flex flex-col justify-between">
-                    <div>
-                        <h2 class="font-bold text-lg text-90">
-                            {dashboardData.growthTitle}
-                        </h2>
-                        <p class="text-xs text-50 mt-1">
-                            {dashboardData.growthSubtitle}
-                        </p>
+            <div class="flex items-center gap-2">
+                <button
+                    type="button"
+                    id="punch-btn"
+                    class="px-4 h-9 rounded-full bg-[var(--primary)] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm hover:opacity-90 active:scale-95 transition"
+                >
+                    <Icon
+                        name="material-symbols:confirmation-number-outline-rounded"
+                        class="text-base"
+                    />
+                    <span id="punch-btn-text">检票</span>
+                </button>
+                <a
+                    href="/planner/"
+                    class="px-3.5 h-9 rounded-full btn-regular text-xs font-semibold flex items-center active:scale-95"
+                >
+                    前往计划
+                </a>
+            </div>
+        </div>
+
+        <!-- 主车票：顶部可检票撕离 -->
+        <section id="hero-ticket" class="ticket-drop-enter mb-6">
+            <div class="ticket-shell flex flex-col md:flex-row">
+                <!-- 左主券 -->
+                <div class="ticket-main flex-1 p-6 md:p-7 relative">
+                    <!-- 检票红色印章 -->
+                    <div
+                        id="ticket-stamp"
+                        class="ticket-stamp"
+                        aria-hidden="true"
+                    >
+                        <span>已检票</span>
+                        <small>{stats.year}.PASS</small>
                     </div>
 
-                    <div class="mt-6">
-                        <svg
-                            viewBox={`0 0 ${svgW} ${svgH}`}
-                            class="w-full h-32 overflow-visible"
-                        >
-                            <defs>
-                                <linearGradient
-                                    id="growth-stroke"
-                                    x1="0%"
-                                    y1="0%"
-                                    x2="100%"
-                                    y2="0%"
-                                >
-                                    <stop
-                                        offset="0%"
-                                        stop-color="var(--primary)"
-                                        stop-opacity="0.95"
-                                    />
-                                    <stop
-                                        offset="65%"
-                                        stop-color="oklch(0.72 0.13 250)"
-                                        stop-opacity="0.7"
-                                    />
-                                    <stop
-                                        offset="100%"
-                                        stop-color="var(--primary)"
-                                        stop-opacity="0.15"
-                                    />
-                                </linearGradient>
-                            </defs>
-                            <path
-                                d={linePath}
-                                fill="none"
-                                stroke="url(#growth-stroke)"
-                                stroke-width="3.5"
-                                stroke-linecap="round"
+                    <div class="flex items-center justify-between text-[11px] font-bold tracking-[0.18em] uppercase text-50 mb-4">
+                        <span>ARRAVA EXPRESS</span>
+                        <span>NO. {ticketSerial}</span>
+                    </div>
+
+                    <!-- 出发 -> 到达 站名 -->
+                    <div class="flex items-center gap-4 mb-6">
+                        <div>
+                            <div class="text-3xl md:text-4xl font-black tracking-tight text-90">
+                                {stats.year}.01
+                            </div>
+                            <div class="text-xs text-50 mt-0.5">
+                                始发站 · START
+                            </div>
+                        </div>
+                        <div class="flex-1 flex items-center gap-2 px-1">
+                            <span class="w-2 h-2 rounded-full bg-[var(--primary)] shrink-0"></span>
+                            <div class="h-[2px] flex-1 border-t-2 border-dashed border-[var(--line-divider)]"></div>
+                            <Icon
+                                name="material-symbols:arrow-forward-rounded"
+                                class="text-[var(--primary)] text-lg shrink-0"
                             />
-                        </svg>
-                        <div class="flex justify-between px-2 mt-1">
-                            {pts.map((p) => (
-                                <span class="text-xs text-50">{p.label}</span>
-                            ))}
+                        </div>
+                        <div class="text-right">
+                            <div class="text-3xl md:text-4xl font-black tracking-tight text-[var(--primary)]">
+                                {stats.year}.12
+                            </div>
+                            <div class="text-xs text-50 mt-0.5">
+                                终点站 · ARRIVE
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4 个核心票面指标 -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-dashed border-[var(--line-divider)]">
+                        <div>
+                            <div class="text-[11px] text-50">年度提交</div>
+                            <div class="text-xl font-bold text-90 mt-0.5">
+                                {stats.commits.total}
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-[11px] text-50">今年写就</div>
+                            <div class="text-xl font-bold text-90 mt-0.5">
+                                {stats.posts.totalYear}{" "}
+                                <span class="text-xs font-normal text-50">
+                                    篇
+                                </span>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-[11px] text-50">累计字数</div>
+                            <div class="text-xl font-bold text-90 mt-0.5">
+                                {stats.posts.totalWords.toLocaleString()}
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-[11px] text-50">计划达成</div>
+                            <div class="text-xl font-bold text-90 mt-0.5">
+                                {stats.plans.done}/{stats.plans.total}
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- 右列（占 8/12）：总览大卡片 -->
-            <div class="lg:col-span-8 card-base card-shadow p-6 flex flex-col gap-5">
-                <div class="flex items-center justify-between">
-                    <h1 class="font-bold text-xl text-90 flex items-center gap-2.5">
-                        <span class="w-1 h-5 rounded-md bg-[var(--primary)] inline-block"></span>
-                        站点概览
-                    </h1>
+                <!-- 检票虚线撕口 -->
+                <div class="ticket-perforation" aria-hidden="true"></div>
+
+                <!-- 右副券（点击检票后掉落） -->
+                <div
+                    id="hero-stub"
+                    class="ticket-stub md:w-[13.5rem] p-6 flex flex-col justify-between items-center text-center"
+                >
+                    <div class="w-full">
+                        <div class="text-[10px] font-bold tracking-[0.2em] uppercase text-50">
+                            检票副券
+                        </div>
+                        <div class="text-lg font-black text-90 mt-1">
+                            {stats.year} · OK
+                        </div>
+                        <div class="text-[11px] text-50 mt-1">
+                            生成于 {stats.generatedAt}
+                        </div>
+                    </div>
+
+                    <!-- 条形码 -->
+                    <div class="my-4 w-full flex items-end justify-center gap-[2px] h-12 px-2">
+                        {barcodeBars.map((w, i) => (
+                            <span
+                                class="bg-90/80 rounded-[0.5px]"
+                                style={`width: ${w}px; height: ${i % 6 === 0 ? "100%" : i % 3 === 0 ? "82%" : "92%"};`}
+                            />
+                        ))}
+                    </div>
+
+                    <div class="text-[10px] tracking-[0.16em] text-50 uppercase">
+                        {stats.commits.activeDays} ACTIVE DAYS
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 票根 2：Git 年度提交热力图 & 改动轨迹 -->
+        <section
+            class="ticket-card ticket-drop-enter mb-5"
+            style="--drop-delay: 110ms; --tilt: -0.6deg;"
+        >
+            <div class="p-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div class="flex items-center gap-2">
+                        <span class="ticket-badge">票根 01</span>
+                        <h2 class="font-bold text-lg text-90">
+                            年度提交与改动记录
+                        </h2>
+                    </div>
                     <span class="text-xs text-50">
-                        数据来自本地文章与手动配置
+                        {stats.gitAvailable
+                            ? `最长连续 ${stats.commits.longestStreak} 天 · 峰值 ${stats.commits.peakMonth}`
+                            : "当前环境未读取到 Git 历史"}
                     </span>
                 </div>
 
-                <!-- 3 个 KPI 数字小卡片 -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                    <div class="rounded-2xl bg-[var(--page-bg)] p-4 border border-black/[0.04] dark:border-white/[0.06]">
-                        <div class="text-xs text-50 font-medium">
-                            已发布文章
-                        </div>
-                        <div class="text-2xl font-bold text-90 mt-1.5">
-                            {postCount} 篇
-                        </div>
-                        <div class="text-[11px] text-50 mt-1">
-                            自动统计自 content/posts
-                        </div>
-                    </div>
-
-                    <div class="rounded-2xl bg-[var(--page-bg)] p-4 border border-black/[0.04] dark:border-white/[0.06]">
-                        <div class="text-xs text-50 font-medium">累计字数</div>
-                        <div class="text-2xl font-bold text-90 mt-1.5">
-                            {totalWords.toLocaleString()}
-                        </div>
-                        <div class="text-[11px] text-50 mt-1">
-                            当前公开文章正文总量
-                        </div>
-                    </div>
-
-                    <div class="rounded-2xl bg-[var(--page-bg)] p-4 border border-black/[0.04] dark:border-white/[0.06]">
-                        <div class="text-xs text-50 font-medium">标签总数</div>
-                        <div class="text-2xl font-bold text-90 mt-1.5">
-                            {tagCount} 个
-                        </div>
-                        <div class="text-[11px] text-50 mt-1">
-                            覆盖全站主题分类
-                        </div>
+                <!-- 52 周热力图 -->
+                <div class="overflow-x-auto pb-2 mb-4">
+                    <div class="grid grid-flow-col grid-rows-7 gap-[3px] min-w-[40rem]">
+                        {stats.commits.heatmap.map((cell) => (
+                            <div
+                                title={`${cell.date}：${cell.count} 次提交`}
+                                class:list={[
+                                    "w-[11px] h-[11px] rounded-[2px]",
+                                    cell.level === 0 &&
+                                        "bg-black/[0.05] dark:bg-white/[0.07]",
+                                    cell.level === 1 &&
+                                        "bg-[oklch(0.86_0.06_var(--hue))] dark:bg-[oklch(0.38_0.06_var(--hue))]",
+                                    cell.level === 2 &&
+                                        "bg-[oklch(0.76_0.10_var(--hue))] dark:bg-[oklch(0.50_0.10_var(--hue))]",
+                                    cell.level === 3 &&
+                                        "bg-[oklch(0.66_0.13_var(--hue))] dark:bg-[oklch(0.62_0.13_var(--hue))]",
+                                    cell.level === 4 && "bg-[var(--primary)]",
+                                ]}
+                            />
+                        ))}
                     </div>
                 </div>
 
-                <!-- 中间双卡片：半圆进度条 + 近期投入列表 -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 flex-1">
-                    <!-- 半圆仪表盘 -->
-                    <div class="rounded-2xl bg-[var(--page-bg)] p-5 border border-black/[0.04] dark:border-white/[0.06] flex flex-col justify-between">
-                        <div class="flex items-center justify-between">
-                            <span class="font-bold text-sm text-90">
-                                {dashboardData.annualGoalLabel}
-                            </span>
-                            <a
-                                href="/archive/"
-                                class="text-xs text-50 hover:text-[var(--primary)] transition"
-                            >
-                                查看全部
-                            </a>
-                        </div>
-
-                        <div class="relative flex flex-col items-center justify-center mt-4 mb-1">
-                            <svg
-                                viewBox="0 0 210 118"
-                                class="w-full max-w-[230px]"
-                            >
-                                <defs>
-                                    <linearGradient
-                                        id="gauge-grad"
-                                        x1="0%"
-                                        y1="0%"
-                                        x2="100%"
-                                        y2="0%"
-                                    >
-                                        <stop
-                                            offset="0%"
-                                            stop-color="oklch(0.76 0.12 var(--hue))"
-                                        />
-                                        <stop
-                                            offset="100%"
-                                            stop-color="var(--primary)"
-                                        />
-                                    </linearGradient>
-                                </defs>
-                                <!-- 底弧 -->
-                                <path
-                                    d="M 23 102 A 82 82 0 0 1 187 102"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="18"
-                                    stroke-linecap="round"
-                                    class="text-black/[0.06] dark:text-white/[0.08]"
+                <!-- 月度提交柱状图 -->
+                <div class="grid grid-cols-12 gap-1.5 items-end h-20 px-1 pt-2 border-t border-dashed border-[var(--line-divider)]">
+                    {stats.monthly.map((m) => {
+                        const pct =
+                            m.commits > 0
+                                ? Math.max(
+                                      12,
+                                      Math.round(
+                                          (m.commits / maxMonthlyCommits) * 100,
+                                      ),
+                                  )
+                                : 4;
+                        return (
+                            <div class="flex flex-col items-center gap-1 h-full justify-end">
+                                <div
+                                    title={`${m.label}：${m.commits} 次提交 / ${m.posts} 篇文章`}
+                                    style={`height:${pct}%;`}
+                                    class:list={[
+                                        "w-full max-w-[1.5rem] rounded-t-md transition-all",
+                                        m.commits > 0
+                                            ? "bg-[var(--primary)]/85"
+                                            : "bg-black/[0.06] dark:bg-white/[0.08]",
+                                    ]}
                                 />
-                                <!-- 进度弧 -->
-                                <path
-                                    d="M 23 102 A 82 82 0 0 1 187 102"
-                                    fill="none"
-                                    stroke="url(#gauge-grad)"
-                                    stroke-width="18"
-                                    stroke-linecap="round"
-                                    stroke-dasharray={gaugeArc}
-                                    stroke-dashoffset={gaugeOffset}
-                                />
-                            </svg>
-                            <div class="absolute bottom-2 text-center">
-                                <div class="text-xs text-50">
-                                    {postCount} /{" "}
-                                    {dashboardData.annualGoalTarget} 篇
-                                </div>
-                                <div class="text-3xl font-bold text-90 leading-tight mt-0.5">
-                                    {displayPercent}%
-                                </div>
+                                <span class="text-[10px] text-50">
+                                    {m.label.replace("月", "")}
+                                </span>
                             </div>
-                        </div>
-                    </div>
+                        );
+                    })}
+                </div>
 
-                    <!-- 近期投入列表 -->
-                    <div class="rounded-2xl bg-[var(--page-bg)] p-5 border border-black/[0.04] dark:border-white/[0.06] flex flex-col">
-                        <div class="flex items-center justify-between mb-4">
-                            <span class="font-bold text-sm text-90">
-                                {dashboardData.recentHighlightsTitle}
-                            </span>
-                            <a
-                                href="/about/"
-                                class="text-xs text-50 hover:text-[var(--primary)] transition"
-                            >
-                                更多
-                            </a>
+                <!-- 修改类型 + 最近提交 -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mt-5 pt-4 border-t border-dashed border-[var(--line-divider)]">
+                    <div class="md:col-span-4">
+                        <div class="text-xs font-bold text-75 mb-2.5">
+                            提交类型分布
                         </div>
-
-                        <div class="flex flex-col gap-3 justify-center flex-1">
-                            {dashboardData.recentHighlights.map((item) => (
-                                <div class="flex items-center justify-between gap-3">
-                                    <div class="flex items-center gap-3 min-w-0">
-                                        <div
-                                            class="w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-white"
-                                            style={`background: ${item.color};`}
-                                        >
-                                            <Icon
-                                                name={item.icon}
-                                                class="text-lg"
-                                            />
-                                        </div>
-                                        <div class="min-w-0">
-                                            <div class="text-sm font-bold text-90 truncate">
-                                                {item.name}
-                                            </div>
-                                            <div class="text-[11px] text-50">
-                                                {item.period}
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <span class="text-xs font-semibold text-75 whitespace-nowrap">
-                                        {item.metric}
+                        <div class="flex flex-wrap gap-2">
+                            {stats.commits.types.length > 0 ? (
+                                stats.commits.types.map((t) => (
+                                    <span class="px-2.5 py-1 rounded-full text-xs bg-[var(--page-bg)] border border-black/[0.05] dark:border-white/[0.08] text-75">
+                                        <b class="text-90">{t.type}</b> ·{" "}
+                                        {t.count}
                                     </span>
-                                </div>
-                            ))}
+                                ))
+                            ) : (
+                                <span class="text-xs text-30">
+                                    暂无提交记录
+                                </span>
+                            )}
                         </div>
                     </div>
-                </div>
-
-                <!-- 底部状态条 -->
-                <div class="pt-1">
-                    <div class="text-sm font-bold text-90 mb-3">当前进度</div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div class="rounded-xl bg-[var(--page-bg)] px-4 py-3 border border-black/[0.04] dark:border-white/[0.06]">
-                            <div class="text-[11px] text-50 mb-1.5">
-                                {dashboardData.projectBoard.todo.label}
-                            </div>
-                            <div class="flex items-center gap-2 text-sm font-bold text-90">
-                                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-                                {dashboardData.projectBoard.todo.name}
-                            </div>
+                    <div class="md:col-span-8">
+                        <div class="text-xs font-bold text-75 mb-2.5">
+                            最近改动摘要
                         </div>
-                        <div class="rounded-xl bg-[var(--page-bg)] px-4 py-3 border border-black/[0.04] dark:border-white/[0.06]">
-                            <div class="text-[11px] text-50 mb-1.5">
-                                {dashboardData.projectBoard.running.label}
-                            </div>
-                            <div class="flex items-center gap-2 text-sm font-bold text-90">
-                                <span class="w-2.5 h-2.5 rounded-full bg-[var(--primary)]"></span>
-                                {dashboardData.projectBoard.running.name}
-                            </div>
-                        </div>
-                        <div class="rounded-xl bg-[var(--page-bg)] px-4 py-3 border border-black/[0.04] dark:border-white/[0.06]">
-                            <div class="text-[11px] text-50 mb-1.5">
-                                {dashboardData.projectBoard.done.label}
-                            </div>
-                            <div class="flex items-center gap-2 text-sm font-bold text-90">
-                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-                                {dashboardData.projectBoard.done.name}
-                            </div>
+                        <div class="flex flex-col gap-1.5">
+                            {stats.commits.recent.length > 0 ? (
+                                stats.commits.recent.map((c) => (
+                                    <div class="flex items-center justify-between gap-3 text-xs">
+                                        <div class="flex items-center gap-2 min-w-0">
+                                            <code class="text-[10px] px-1.5 py-0.5 rounded bg-[var(--page-bg)] text-[var(--primary)] font-mono shrink-0">
+                                                {c.hash}
+                                            </code>
+                                            <span class="text-75 truncate">
+                                                {c.subject}
+                                            </span>
+                                        </div>
+                                        <span class="text-[11px] text-50 shrink-0">
+                                            {c.date}
+                                        </span>
+                                    </div>
+                                ))
+                            ) : (
+                                <span class="text-xs text-30">
+                                    暂无可展示的提交消息
+                                </span>
+                            )}
                         </div>
                     </div>
                 </div>
             </div>
+        </section>
+
+        <!-- 票根 3 & 票根 4：双列并行票根 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
+            <!-- 博客与标签 -->
+            <section
+                class="ticket-card ticket-drop-enter p-6 flex flex-col justify-between"
+                style="--drop-delay: 200ms; --tilt: 0.7deg;"
+            >
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <div class="flex items-center gap-2">
+                            <span class="ticket-badge">票根 02</span>
+                            <h2 class="font-bold text-lg text-90">
+                                写作与标签
+                            </h2>
+                        </div>
+                        <a
+                            href="/archive/"
+                            class="text-xs text-50 hover:text-[var(--primary)] transition"
+                        >
+                            归档
+                        </a>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 mb-4">
+                        <div class="rounded-xl bg-[var(--page-bg)] p-3 border border-black/[0.04] dark:border-white/[0.06]">
+                            <div class="text-[11px] text-50">
+                                全站文章 / 标签
+                            </div>
+                            <div class="text-lg font-bold text-90 mt-0.5">
+                                {stats.posts.totalAll} 篇 ·{" "}
+                                {stats.posts.tagCount} 类
+                            </div>
+                        </div>
+                        <div class="rounded-xl bg-[var(--page-bg)] p-3 border border-black/[0.04] dark:border-white/[0.06]">
+                            <div class="text-[11px] text-50">预计通读时长</div>
+                            <div class="text-lg font-bold text-90 mt-0.5">
+                                约 {readingMinutes} 分钟
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="text-xs text-50 mb-2">年度热门标签</div>
+                    <div class="flex flex-wrap gap-1.5 mb-4">
+                        {stats.posts.topTags.length > 0 ? (
+                            stats.posts.topTags.map((tag) => (
+                                <a
+                                    href={`/archive/?tag=${encodeURIComponent(tag.name)}`}
+                                    class="px-2.5 py-1 rounded-full text-xs bg-[var(--page-bg)] text-75 hover:text-[var(--primary)] border border-black/[0.05] dark:border-white/[0.08] transition"
+                                >
+                                    #{tag.name}{" "}
+                                    <span class="text-50 ml-0.5">
+                                        {tag.count}
+                                    </span>
+                                </a>
+                            ))
+                        ) : (
+                            <span class="text-xs text-30">暂无标签</span>
+                        )}
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-dashed border-[var(--line-divider)] flex items-center justify-between gap-2 text-xs">
+                    <span class="text-50 shrink-0">最厚的一篇</span>
+                    <a
+                        href={stats.posts.longestPost.slug || "#"}
+                        class="font-bold text-90 hover:text-[var(--primary)] truncate transition"
+                    >
+                        {stats.posts.longestPost.title}（
+                        {stats.posts.longestPost.words.toLocaleString()} 字）
+                    </a>
+                </div>
+            </section>
+
+            <!-- 计划完成度 -->
+            <section
+                class="ticket-card ticket-drop-enter p-6 flex flex-col justify-between"
+                style="--drop-delay: 290ms; --tilt: -0.5deg;"
+            >
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <div class="flex items-center gap-2">
+                            <span class="ticket-badge">票根 03</span>
+                            <h2 class="font-bold text-lg text-90">
+                                计划完成度
+                            </h2>
+                        </div>
+                        <span class="text-sm font-black text-[var(--primary)]">
+                            {stats.plans.rate}%
+                        </span>
+                    </div>
+
+                    <!-- 总进度条 -->
+                    <div class="h-2.5 w-full rounded-full bg-black/[0.06] dark:bg-white/[0.1] overflow-hidden mb-4">
+                        <div
+                            class="h-full rounded-full bg-[var(--primary)] transition-all duration-500"
+                            style={`width:${stats.plans.rate}%;`}
+                        />
+                    </div>
+
+                    <!-- 各轨道进度 -->
+                    <div class="flex flex-col gap-2.5 mb-4">
+                        {stats.plans.trackBreakdown.map((tr) => (
+                            <div>
+                                <div class="flex items-center justify-between text-xs mb-1">
+                                    <span class="font-semibold text-90">
+                                        {tr.name}
+                                    </span>
+                                    <span class="text-50">
+                                        {tr.done} / {tr.total}（{tr.percent}%）
+                                    </span>
+                                </div>
+                                <div class="h-1.5 w-full rounded-full bg-black/[0.05] dark:bg-white/[0.08] overflow-hidden">
+                                    <div
+                                        class="h-full rounded-full bg-emerald-500/85"
+                                        style={`width:${tr.percent}%;`}
+                                    />
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+
+                <!-- 状态圆点统计 -->
+                <div class="pt-3 border-t border-dashed border-[var(--line-divider)] flex flex-wrap items-center justify-between gap-2 text-[11px] text-75">
+                    {stats.plans.statusBreakdown.map((s) => (
+                        <span class="flex items-center gap-1">
+                            <span
+                                class="w-2 h-2 rounded-full inline-block"
+                                style={`background:${s.color};`}
+                            />
+                            {s.label} {s.count}
+                        </span>
+                    ))}
+                </div>
+            </section>
+        </div>
+
+        <!-- 底部纪念票根 -->
+        <div class="text-center text-xs text-50 pt-2 pb-4">
+            本次旅程已记录 {stats.posts.totalAll} 篇正文 · {stats.commits.total}{" "}
+            次代码提交 · {stats.plans.doneHours}h 已完成计划工时
         </div>
 
         <Footer />
     </main>
 </Layout>
+
+<style>
+    /* 票根掉落入场动画 */
+    .ticket-drop-enter {
+        animation: ticketDrop 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation-delay: var(--drop-delay, 0ms);
+    }
+
+    @keyframes ticketDrop {
+        0% {
+            opacity: 0;
+            transform: translateY(-28px) rotate(var(--tilt, 0deg));
+        }
+        65% {
+            opacity: 1;
+            transform: translateY(4px) rotate(var(--tilt, 0deg));
+        }
+        100% {
+            opacity: 1;
+            transform: translateY(0) rotate(var(--tilt, 0deg));
+        }
+    }
+
+    /* 主车票容器 */
+    .ticket-shell {
+        border-radius: 1.25rem;
+        overflow: hidden;
+        background: var(--card-bg);
+        box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.12);
+        border: 1px solid rgba(0, 0, 0, 0.06);
+    }
+    :global(.dark) .ticket-shell {
+        border-color: rgba(255, 255, 255, 0.08);
+        box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.45);
+    }
+
+    /* 普通票根卡片 */
+    .ticket-card {
+        border-radius: 1.1rem;
+        background: var(--card-bg);
+        border: 1px solid rgba(0, 0, 0, 0.06);
+        box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.09);
+        position: relative;
+        transition:
+            transform 0.25s ease,
+            box-shadow 0.25s ease;
+    }
+    :global(.dark) .ticket-card {
+        border-color: rgba(255, 255, 255, 0.08);
+        box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.4);
+    }
+    .ticket-card:hover {
+        transform: translateY(-3px) rotate(0deg) !important;
+    }
+
+    /* 检票锯齿虚线与上下半圆缺口 */
+    .ticket-perforation {
+        position: relative;
+        width: 100%;
+        height: 2px;
+        border-top: 2px dashed var(--line-divider);
+    }
+    @media (min-width: 768px) {
+        .ticket-perforation {
+            width: 2px;
+            height: auto;
+            border-top: none;
+            border-left: 2px dashed var(--line-divider);
+        }
+        .ticket-perforation::before,
+        .ticket-perforation::after {
+            content: "";
+            position: absolute;
+            left: 50%;
+            width: 24px;
+            height: 24px;
+            border-radius: 9999px;
+            background: var(--page-bg);
+            transform: translateX(-50%);
+        }
+        .ticket-perforation::before {
+            top: -12px;
+        }
+        .ticket-perforation::after {
+            bottom: -12px;
+        }
+    }
+
+    /* 票根小徽标 */
+    .ticket-badge {
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        padding: 0.2rem 0.55rem;
+        border-radius: 9999px;
+        color: var(--primary);
+        background: var(--btn-regular-bg);
+    }
+
+    /* 红色检票印章 */
+    .ticket-stamp {
+        position: absolute;
+        top: 1.25rem;
+        right: 1.4rem;
+        width: 4.5rem;
+        height: 4.5rem;
+        border-radius: 9999px;
+        border: 2.5px solid #dc2626;
+        color: #dc2626;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-weight: 900;
+        font-size: 0.85rem;
+        line-height: 1.1;
+        opacity: 0;
+        transform: scale(2) rotate(-22deg);
+        pointer-events: none;
+        transition:
+            opacity 0.25s ease,
+            transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ticket-stamp small {
+        font-size: 0.55rem;
+        letter-spacing: 0.08em;
+        margin-top: 2px;
+    }
+    .ticket-stamp.is-stamped {
+        opacity: 0.82;
+        transform: scale(1) rotate(-14deg);
+    }
+
+    /* 检票后副券撕裂掉落 */
+    .ticket-stub {
+        background: color-mix(in srgb, var(--primary) 5%, var(--card-bg));
+        transition:
+            transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+            opacity 0.45s ease;
+        transform-origin: top left;
+    }
+    .ticket-stub.is-torn {
+        transform: translate(12px, 18px) rotate(5deg);
+        opacity: 0.92;
+        box-shadow: 0 18px 30px -12px rgba(0, 0, 0, 0.22);
+    }
+</style>
+
+<script>
+    const punchBtn = document.getElementById("punch-btn");
+    const punchText = document.getElementById("punch-btn-text");
+    const stub = document.getElementById("hero-stub");
+    const stamp = document.getElementById("ticket-stamp");
+
+    let punched = false;
+    punchBtn?.addEventListener("click", () => {
+        punched = !punched;
+        stub?.classList.toggle("is-torn", punched);
+        stamp?.classList.toggle("is-stamped", punched);
+        if (punchText) {
+            punchText.textContent = punched ? "复原" : "检票";
+        }
+    });
+</script>

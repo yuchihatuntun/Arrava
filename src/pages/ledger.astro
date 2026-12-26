@@ -1,0 +1,2012 @@
+---
+import Footer from "@components/Footer.astro";
+import Navbar from "@components/Navbar.astro";
+import { Icon } from "astro-icon/components";
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout
+    title="记账"
+    description="本地优先的个人记账本，支持日历视图、订阅管理与 CSV 同步"
+>
+    <!-- 顶部液态玻璃导航栏 -->
+    <div
+        id="top-row"
+        class="z-50 fixed top-3 left-0 right-0 pointer-events-none"
+    >
+        <div class="max-w-[var(--page-width)] px-0 md:px-4 mx-auto pointer-events-auto">
+            <Navbar />
+        </div>
+    </div>
+
+    <main class="max-w-[56rem] mx-auto px-4 pt-24 pb-28 onload-animation">
+        <!-- 顶部标题 + 快捷工具栏 -->
+        <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+            <div>
+                <div
+                    id="ledger-heading"
+                    class="text-3xl font-black text-90 leading-tight"
+                >
+                    今天
+                </div>
+                <div id="ledger-subheading" class="text-xs text-50 mt-1">
+                    加载中...
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <button
+                    type="button"
+                    id="btn-sync-csv"
+                    title="从 /data/ledger.csv 重新拉取覆盖本地"
+                    class="px-3 h-9 rounded-full card-base card-shadow border border-black/[0.06] dark:border-white/[0.08] font-semibold text-75 hover:text-[var(--primary)] transition active:scale-95 flex items-center gap-1"
+                >
+                    <Icon
+                        name="material-symbols:sync-rounded"
+                        class="text-base"
+                    />
+                    <span>同步 CSV</span>
+                </button>
+
+                <label class="px-3 h-9 rounded-full card-base card-shadow border border-black/[0.06] dark:border-white/[0.08] font-semibold text-75 hover:text-[var(--primary)] transition active:scale-95 flex items-center gap-1 cursor-pointer">
+                    <Icon
+                        name="material-symbols:upload-file-outline-rounded"
+                        class="text-base"
+                    />
+                    <span>导入</span>
+                    <input
+                        type="file"
+                        id="input-import-csv"
+                        accept=".csv,text/csv"
+                        class="hidden"
+                    />
+                </label>
+
+                <button
+                    type="button"
+                    id="btn-export-csv"
+                    class="px-3 h-9 rounded-full card-base card-shadow border border-black/[0.06] dark:border-white/[0.08] font-semibold text-75 hover:text-[var(--primary)] transition active:scale-95 flex items-center gap-1"
+                >
+                    <Icon
+                        name="material-symbols:download-rounded"
+                        class="text-base"
+                    />
+                    <span>导出</span>
+                </button>
+
+                <button
+                    type="button"
+                    id="btn-open-add"
+                    class="px-4 h-9 rounded-full bg-[var(--primary)] text-white font-bold shadow-sm hover:opacity-90 transition active:scale-95 flex items-center gap-1"
+                >
+                    <Icon name="material-symbols:add-rounded" class="text-lg" />
+                    <span>记一笔</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= 视图 1：概览 ================= -->
+        <div id="view-overview" class="ledger-view">
+            <!-- 扇形堆叠票根 + 横向日期刻度尺舞台 -->
+            <section class="ledger-stage rounded-[1.75rem] p-5 md:p-7 mb-5 relative overflow-hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <!-- 左侧：扇形堆叠票根 + 第一版横向日期刻度尺 -->
+                    <div class="lg:col-span-5 flex flex-col items-center">
+                        <div class="ticket-fan relative mx-auto w-[15.5rem] h-[18rem] mb-5 flex items-center justify-center">
+                            <div
+                                class="fan-layer fan-l3"
+                                aria-hidden="true"
+                            ></div>
+                            <div
+                                class="fan-layer fan-l2"
+                                aria-hidden="true"
+                            ></div>
+                            <div
+                                class="fan-layer fan-l1"
+                                aria-hidden="true"
+                            ></div>
+                            <div
+                                class="fan-layer fan-r3"
+                                aria-hidden="true"
+                            ></div>
+                            <div
+                                class="fan-layer fan-r2"
+                                aria-hidden="true"
+                            ></div>
+                            <div
+                                class="fan-layer fan-r1"
+                                aria-hidden="true"
+                            ></div>
+
+                            <button
+                                type="button"
+                                id="hero-ticket-btn"
+                                class="fan-front relative z-10 w-[13.5rem] h-[17.2rem] rounded-3xl px-5 py-5 flex flex-col items-center justify-between text-center cursor-pointer transition-transform duration-200 hover:-translate-y-1 active:scale-[0.98]"
+                            >
+                                <div class="flex flex-col items-center gap-2.5 w-full">
+                                    <div class="w-12 h-12 rounded-2xl border-2 border-dashed border-black/15 dark:border-white/20 flex items-center justify-center text-50">
+                                        <Icon
+                                            name="material-symbols:add-rounded"
+                                            class="text-2xl"
+                                        />
+                                    </div>
+                                    <div>
+                                        <div
+                                            id="hero-ticket-title"
+                                            class="text-base font-extrabold text-90"
+                                        >
+                                            今天还没记账
+                                        </div>
+                                        <div
+                                            id="hero-ticket-date"
+                                            class="text-xs text-50 mt-0.5"
+                                        >
+                                            -
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div
+                                    class="hero-perforation"
+                                    aria-hidden="true"
+                                ></div>
+
+                                <div class="w-full pb-1">
+                                    <div
+                                        id="hero-ticket-amount"
+                                        class="text-2xl font-black text-90 tabular-nums"
+                                    >
+                                        ¥0.00
+                                    </div>
+                                    <div
+                                        id="hero-ticket-hint"
+                                        class="text-xs text-50 mt-1"
+                                    >
+                                        点一下，记一笔
+                                    </div>
+                                </div>
+                            </button>
+                        </div>
+
+                        <!-- 第一版横向日期刻度尺 -->
+                        <div class="relative w-full max-w-[26rem] mx-auto">
+                            <div
+                                id="date-ruler"
+                                class="flex items-end justify-between gap-1 overflow-x-auto pb-1 no-scrollbar"
+                            ></div>
+                        </div>
+                    </div>
+
+                    <!-- 右侧：实时账单数据仪表盘 -->
+                    <div class="lg:col-span-7 flex flex-col gap-3.5">
+                        <!-- 上行：半圆预算仪表 + 本月结余/收支速览 -->
+                        <div class="stage-panel rounded-2xl p-4 md:p-5 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                            <!-- SVG 半圆仪表盘 -->
+                            <div class="sm:col-span-5 flex flex-col items-center justify-center">
+                                <div class="relative w-[10.5rem] h-[6rem]">
+                                    <svg
+                                        viewBox="0 0 180 100"
+                                        class="w-full h-full overflow-visible"
+                                    >
+                                        <!-- 底轨 -->
+                                        <path
+                                            d="M 16 88 A 74 74 0 0 1 164 88"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="14"
+                                            stroke-linecap="round"
+                                            class="text-black/[0.08] dark:text-white/[0.12]"
+                                        />
+                                        <!-- 进度弧 -->
+                                        <path
+                                            id="dash-gauge-arc"
+                                            d="M 16 88 A 74 74 0 0 1 164 88"
+                                            fill="none"
+                                            stroke="var(--primary)"
+                                            stroke-width="14"
+                                            stroke-linecap="round"
+                                            stroke-dasharray="232.48"
+                                            stroke-dashoffset="232.48"
+                                            class="transition-all duration-500 ease-out"
+                                        />
+                                    </svg>
+                                    <div class="absolute inset-x-0 bottom-1 flex flex-col items-center leading-tight">
+                                        <span
+                                            id="dash-gauge-pct"
+                                            class="text-2xl font-black text-90 tabular-nums"
+                                        >
+                                            0%
+                                        </span>
+                                        <span class="text-[10px] text-50 mt-0.5">
+                                            预算使用率
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 右侧 3 项核心指标 -->
+                            <div class="sm:col-span-7 grid grid-cols-2 gap-2.5">
+                                <div class="rounded-xl bg-black/[0.03] dark:bg-white/[0.05] px-3 py-2.5">
+                                    <div class="text-[11px] text-50">
+                                        本月净结余
+                                    </div>
+                                    <div
+                                        id="dash-balance"
+                                        class="text-base font-black text-90 tabular-nums mt-0.5"
+                                    >
+                                        ¥0.00
+                                    </div>
+                                </div>
+                                <div class="rounded-xl bg-black/[0.03] dark:bg-white/[0.05] px-3 py-2.5">
+                                    <div class="text-[11px] text-50">
+                                        活跃订阅月均
+                                    </div>
+                                    <div
+                                        id="dash-sub-avg"
+                                        class="text-base font-black text-90 tabular-nums mt-0.5"
+                                    >
+                                        ¥0.00
+                                    </div>
+                                </div>
+                                <div class="rounded-xl bg-black/[0.03] dark:bg-white/[0.05] px-3 py-2.5 col-span-2 flex items-center justify-between gap-2">
+                                    <span class="text-[11px] text-50">
+                                        本月最大单笔
+                                    </span>
+                                    <span
+                                        id="dash-max-item"
+                                        class="text-xs font-bold text-90 truncate"
+                                    >
+                                        暂无记录
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 下行：近 7 天消费柱状图 + 支出分类 Top 3 -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <!-- 近 7 天消费走势 -->
+                            <div class="stage-panel rounded-2xl p-4 flex flex-col justify-between">
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="text-xs font-bold text-90">
+                                        近 7 天支出
+                                    </span>
+                                    <span
+                                        id="dash-week-total"
+                                        class="text-[11px] font-semibold text-50 tabular-nums"
+                                    >
+                                        ¥0.00
+                                    </span>
+                                </div>
+                                <div
+                                    id="dash-week-bars"
+                                    class="grid grid-cols-7 gap-1.5 items-end h-[4.5rem]"
+                                ></div>
+                            </div>
+
+                            <!-- 支出分类 Top 3 -->
+                            <div class="stage-panel rounded-2xl p-4 flex flex-col justify-between">
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="text-xs font-bold text-90">
+                                        支出分类 Top 3
+                                    </span>
+                                    <span
+                                        id="dash-cat-month"
+                                        class="text-[11px] text-50"
+                                    >
+                                        本月
+                                    </span>
+                                </div>
+                                <div
+                                    id="dash-cat-list"
+                                    class="flex flex-col gap-2"
+                                ></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 红色中心指针 + 可拖动渐变刻度尺 -->
+            <div class="ruler-shell relative max-w-[36rem] mx-auto mt-1">
+                <!-- 固定中心红针（仅落在刻度带内，不遮挡下方数字） -->
+                <div class="ruler-needle" aria-hidden="true"></div>
+
+                <!-- 可横向拖动/滚动的刻度尺 -->
+                <div
+                    id="date-ruler"
+                    class="ruler-scroll flex items-start overflow-x-auto no-scrollbar cursor-grab active:cursor-grabbing select-none"
+                ></div>
+            </div>
+
+            <!-- 本月总览 + 斜纹预算进度条 -->
+            <section class="card-base card-shadow p-6 mb-5">
+                <div class="flex flex-wrap items-start justify-between gap-4 mb-5">
+                    <div>
+                        <div
+                            class="text-xs font-medium text-50 mb-1"
+                            id="summary-month-label"
+                        >
+                            本月支出
+                        </div>
+                        <div
+                            id="summary-expense"
+                            class="text-3xl md:text-4xl font-black text-90 tabular-nums"
+                        >
+                            ¥0.00
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xs text-50">
+                            收入{" "}
+                            <span
+                                id="summary-income"
+                                class="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums"
+                            >
+                                +¥0.00
+                            </span>
+                        </div>
+                        <div id="summary-count" class="text-xs text-50 mt-1">
+                            0 笔
+                        </div>
+                    </div>
+                </div>
+
+                <div class="budget-track rounded-2xl h-14 overflow-hidden relative flex items-center border border-black/[0.04] dark:border-white/[0.06]">
+                    <div
+                        id="budget-spent-bar"
+                        class="h-full bg-[var(--primary)]/18 dark:bg-[var(--primary)]/28 transition-all duration-500"
+                        style="width: 0%;"
+                    ></div>
+
+                    <div class="absolute inset-0 px-4 flex items-center justify-between pointer-events-none">
+                        <div class="leading-tight">
+                            <div
+                                id="budget-pct-label"
+                                class="text-[11px] font-semibold text-75"
+                            >
+                                已花 0%
+                            </div>
+                            <div
+                                id="budget-spent-label"
+                                class="text-xs font-bold text-90 tabular-nums"
+                            >
+                                ¥0.00
+                            </div>
+                        </div>
+                        <div class="text-right leading-tight">
+                            <div
+                                id="budget-daily-label"
+                                class="text-[11px] text-50"
+                            >
+                                预算还剩 · 每天 ¥0.00
+                            </div>
+                            <button
+                                type="button"
+                                id="btn-edit-budget"
+                                title="点击修改本月预算"
+                                class="pointer-events-auto text-sm font-black text-90 hover:text-[var(--primary)] tabular-nums transition"
+                            >
+                                ¥2,000.00
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 本月流水 -->
+            <section class="card-base card-shadow p-6">
+                <div class="flex items-center justify-between gap-2 mb-4">
+                    <h2 id="list-title" class="font-bold text-base text-90">
+                        本月流水
+                    </h2>
+                    <span class="text-xs text-50">
+                        点击订阅条目可打开票根详情
+                    </span>
+                </div>
+                <div
+                    id="ledger-list"
+                    class="flex flex-col divide-y divide-dashed divide-[var(--line-divider)]"
+                ></div>
+            </section>
+        </div>
+
+        <!-- ================= 视图 2：日历 ================= -->
+        <div id="view-calendar" class="ledger-view hidden">
+            <section class="card-base card-shadow p-5 md:p-6 mb-5">
+                <!-- 月份切换头 -->
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                    <div>
+                        <div
+                            id="cal-month-title"
+                            class="text-2xl font-black text-90"
+                        >
+                            12月
+                        </div>
+                        <div
+                            id="cal-month-stats"
+                            class="text-xs text-50 mt-0.5"
+                        >
+                            0 笔 · 支出 ¥0.00
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 p-1 rounded-full bg-[var(--page-bg)] border border-black/[0.05] dark:border-white/[0.08]">
+                        <button
+                            type="button"
+                            id="cal-prev-month"
+                            aria-label="上个月"
+                            class="w-8 h-8 rounded-full flex items-center justify-center text-75 hover:bg-[var(--card-bg)] hover:text-[var(--primary)] transition active:scale-90"
+                        >
+                            <Icon
+                                name="material-symbols:chevron-left-rounded"
+                                class="text-xl"
+                            />
+                        </button>
+                        <button
+                            type="button"
+                            id="cal-today-btn"
+                            class="px-3 h-8 rounded-full text-xs font-semibold text-75 hover:bg-[var(--card-bg)] hover:text-[var(--primary)] transition"
+                        >
+                            本月
+                        </button>
+                        <button
+                            type="button"
+                            id="cal-next-month"
+                            aria-label="下个月"
+                            class="w-8 h-8 rounded-full flex items-center justify-center text-75 hover:bg-[var(--card-bg)] hover:text-[var(--primary)] transition active:scale-90"
+                        >
+                            <Icon
+                                name="material-symbols:chevron-right-rounded"
+                                class="text-xl"
+                            />
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 星期表头 -->
+                <div class="grid grid-cols-7 gap-1.5 mb-2 text-center text-[11px] font-bold text-50">
+                    <div>一</div>
+                    <div>二</div>
+                    <div>三</div>
+                    <div>四</div>
+                    <div>五</div>
+                    <div>六</div>
+                    <div>日</div>
+                </div>
+
+                <!-- 7 列月历网格 -->
+                <div
+                    id="cal-grid"
+                    class="grid grid-cols-7 gap-1.5 md:gap-2"
+                ></div>
+            </section>
+
+            <!-- 当日详情列表 / 票根卡片 -->
+            <section class="card-base card-shadow p-5 md:p-6">
+                <div class="flex items-center justify-between gap-2 mb-4">
+                    <h2 id="cal-day-title" class="font-bold text-base text-90">
+                        当日明细
+                    </h2>
+                    <button
+                        type="button"
+                        id="cal-add-day-btn"
+                        class="text-xs font-semibold text-[var(--primary)] hover:underline"
+                    >
+                        + 在这天记一笔
+                    </button>
+                </div>
+                <div id="cal-day-list" class="flex flex-col gap-3"></div>
+            </section>
+        </div>
+
+        <!-- ================= 视图 3：订阅 ================= -->
+        <div id="view-subs" class="ledger-view hidden">
+            <section class="card-base card-shadow p-6 mb-5">
+                <div class="flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <div class="text-xs font-medium text-50 mb-1">
+                            活跃订阅月均估算
+                        </div>
+                        <div
+                            id="subs-monthly-total"
+                            class="text-3xl font-black text-90 tabular-nums"
+                        >
+                            ¥0.00
+                        </div>
+                    </div>
+                    <div id="subs-count-summary" class="text-xs text-50">
+                        共 0 个周期账单
+                    </div>
+                </div>
+            </section>
+
+            <div
+                id="subs-grid"
+                class="grid grid-cols-1 md:grid-cols-2 gap-4"
+            ></div>
+        </div>
+
+        <Footer />
+    </main>
+
+    <!-- 底部悬浮液态玻璃 Tab 栏 -->
+    <nav
+        aria-label="记账视图切换"
+        class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] liquid-glass px-1.5 py-1.5 flex items-center gap-1 shadow-xl"
+    >
+        <button
+            type="button"
+            data-view="overview"
+            class="ledger-tab is-active px-4 h-9 rounded-full text-xs font-bold flex items-center gap-1.5 transition"
+        >
+            <Icon
+                name="material-symbols:receipt-long-outline-rounded"
+                class="text-base"
+            />
+            <span>概览</span>
+        </button>
+        <button
+            type="button"
+            data-view="calendar"
+            class="ledger-tab px-4 h-9 rounded-full text-xs font-bold flex items-center gap-1.5 transition"
+        >
+            <Icon
+                name="material-symbols:calendar-month-outline-rounded"
+                class="text-base"
+            />
+            <span>日历</span>
+        </button>
+        <button
+            type="button"
+            data-view="subs"
+            class="ledger-tab px-4 h-9 rounded-full text-xs font-bold flex items-center gap-1.5 transition"
+        >
+            <Icon name="material-symbols:autorenew-rounded" class="text-base" />
+            <span>订阅</span>
+        </button>
+    </nav>
+
+    <!-- 底部状态提示 -->
+    <div
+        id="ledger-toast"
+        class="fixed bottom-20 left-1/2 -translate-x-1/2 z-[120] px-4 py-2 rounded-full bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 text-xs font-semibold shadow-lg opacity-0 pointer-events-none transition-all duration-200"
+    ></div>
+
+    <!-- ================= 订阅详情锯齿票根弹窗 ================= -->
+    <div
+        id="sub-modal"
+        aria-hidden="true"
+        class="fixed inset-0 z-[95] bg-black/45 backdrop-blur-sm flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-200"
+    >
+        <div
+            id="sub-modal-panel"
+            class="w-full max-w-[23rem] scale-95 transition-transform duration-250 flex flex-col items-center gap-4"
+        >
+            <!-- 票根主体 -->
+            <div class="sub-ticket w-full rounded-[1.75rem] bg-[var(--card-bg)] shadow-2xl border border-white/60 dark:border-white/10 p-6 flex flex-col items-center text-center relative">
+                <button
+                    type="button"
+                    id="sub-close-btn"
+                    aria-label="关闭"
+                    class="absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center text-50 hover:bg-black/[0.06] dark:hover:bg-white/[0.1] hover:text-90 transition"
+                >
+                    <Icon
+                        name="material-symbols:close-rounded"
+                        class="text-xl"
+                    />
+                </button>
+
+                <div
+                    id="sub-modal-icon"
+                    class="w-16 h-16 rounded-2xl bg-[var(--primary)]/12 text-[var(--primary)] flex items-center justify-center text-2xl font-black mb-3"
+                >
+                    订
+                </div>
+                <h3 id="sub-modal-title" class="text-xl font-black text-90">
+                    订阅名称
+                </h3>
+                <div id="sub-modal-date" class="text-xs text-50 mt-1">
+                    -
+                </div>
+
+                <!-- 锯齿缺口虚线 -->
+                <div class="sub-perforation w-full my-5 relative"></div>
+
+                <div
+                    id="sub-modal-amount"
+                    class="text-3xl font-black text-90 tabular-nums"
+                >
+                    ¥0.00
+                </div>
+                <div
+                    id="sub-modal-note"
+                    class="text-xs text-50 mt-1 min-h-[1rem]"
+                ></div>
+
+                <div class="w-full mt-5 pt-4 border-t border-black/[0.05] dark:border-white/[0.08] flex flex-col gap-2 text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-50">周期</span>
+                        <span id="sub-modal-cycle" class="font-bold text-90">
+                            每月
+                        </span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-50">账户</span>
+                        <span id="sub-modal-account" class="font-bold text-90">
+                            -
+                        </span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-50">当前状态</span>
+                        <span id="sub-modal-status" class="font-bold text-90">
+                            待扣款
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 倒计时提示胶囊 -->
+            <div
+                id="sub-modal-countdown"
+                class="px-4 py-1.5 rounded-full bg-[var(--card-bg)]/95 shadow-md text-xs font-semibold text-90"
+            >
+                -
+            </div>
+
+            <!-- 3 个操作按钮：标记已扣 / 暂停 / 取消账单 -->
+            <div class="grid grid-cols-3 gap-2.5 w-full">
+                <button
+                    type="button"
+                    id="sub-action-paid"
+                    class="rounded-2xl bg-[var(--card-bg)] shadow-lg py-3 px-2 flex flex-col items-center gap-1 text-xs font-bold text-90 hover:text-emerald-600 transition active:scale-95"
+                >
+                    <Icon
+                        name="material-symbols:check-circle-outline-rounded"
+                        class="text-xl"
+                    />
+                    <span id="sub-action-paid-label">标记已扣</span>
+                </button>
+                <button
+                    type="button"
+                    id="sub-action-pause"
+                    class="rounded-2xl bg-[var(--card-bg)] shadow-lg py-3 px-2 flex flex-col items-center gap-1 text-xs font-bold text-90 hover:text-amber-600 transition active:scale-95"
+                >
+                    <Icon
+                        name="material-symbols:pause-circle-outline-rounded"
+                        class="text-xl"
+                    />
+                    <span id="sub-action-pause-label">暂停</span>
+                </button>
+                <button
+                    type="button"
+                    id="sub-action-cancel"
+                    class="rounded-2xl bg-[var(--card-bg)] shadow-lg py-3 px-2 flex flex-col items-center gap-1 text-xs font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition active:scale-95"
+                >
+                    <Icon
+                        name="material-symbols:cancel-outline-rounded"
+                        class="text-xl"
+                    />
+                    <span id="sub-action-cancel-label">取消账单</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 新增记账弹窗 ================= -->
+    <div
+        id="add-modal"
+        aria-hidden="true"
+        class="fixed inset-0 z-[90] bg-black/45 backdrop-blur-sm flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-200"
+    >
+        <form
+            id="add-form"
+            class="w-full max-w-[26rem] rounded-2xl bg-[var(--card-bg)] border border-black/[0.06] dark:border-white/[0.08] shadow-2xl p-6 flex flex-col gap-4 scale-95 transition-transform duration-200"
+        >
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-90">记一笔</h3>
+                <button
+                    type="button"
+                    id="btn-close-add"
+                    class="w-8 h-8 rounded-full flex items-center justify-center text-75 hover:bg-black/[0.06] dark:hover:bg-white/[0.1] transition"
+                >
+                    <Icon
+                        name="material-symbols:close-rounded"
+                        class="text-xl"
+                    />
+                </button>
+            </div>
+
+            <!-- 支出 / 收入 / 订阅 切换 -->
+            <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[var(--page-bg)]">
+                <button
+                    type="button"
+                    data-type="expense"
+                    class="type-tab h-8 rounded-lg text-xs font-bold bg-[var(--card-bg)] text-90 shadow-sm transition"
+                >
+                    支出
+                </button>
+                <button
+                    type="button"
+                    data-type="income"
+                    class="type-tab h-8 rounded-lg text-xs font-bold text-50 transition"
+                >
+                    收入
+                </button>
+                <button
+                    type="button"
+                    data-type="subscription"
+                    class="type-tab h-8 rounded-lg text-xs font-bold text-50 transition"
+                >
+                    订阅
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <label class="flex flex-col gap-1 text-xs text-75">
+                    金额（CNY）
+                    <input
+                        type="number"
+                        name="amount"
+                        step="0.01"
+                        min="0.01"
+                        required
+                        placeholder="0.00"
+                        class="h-10 px-3 rounded-xl bg-[var(--page-bg)] border border-black/[0.08] dark:border-white/[0.12] text-sm font-bold text-90 focus:outline-none focus:border-[var(--primary)]"
+                    />
+                </label>
+                <label class="flex flex-col gap-1 text-xs text-75">
+                    日期
+                    <input
+                        type="date"
+                        name="date"
+                        required
+                        class="h-10 px-3 rounded-xl bg-[var(--page-bg)] border border-black/[0.08] dark:border-white/[0.12] text-sm text-90 focus:outline-none focus:border-[var(--primary)]"
+                    />
+                </label>
+            </div>
+
+            <label class="flex flex-col gap-1 text-xs text-75">
+                项目 / 名称
+                <input
+                    type="text"
+                    name="title"
+                    required
+                    placeholder="比如：食堂午饭、咖啡、云服务器..."
+                    class="h-10 px-3 rounded-xl bg-[var(--page-bg)] border border-black/[0.08] dark:border-white/[0.12] text-sm text-90 focus:outline-none focus:border-[var(--primary)]"
+                />
+            </label>
+
+            <div class="grid grid-cols-2 gap-3">
+                <label class="flex flex-col gap-1 text-xs text-75">
+                    分类
+                    <select
+                        name="category"
+                        class="h-10 px-3 rounded-xl bg-[var(--page-bg)] border border-black/[0.08] dark:border-white/[0.12] text-sm text-90 focus:outline-none focus:border-[var(--primary)]"
+                    >
+                        <option value="餐饮">餐饮</option>
+                        <option value="交通">交通</option>
+                        <option value="学习">学习</option>
+                        <option value="购物">购物</option>
+                        <option value="娱乐">娱乐</option>
+                        <option value="订阅">订阅</option>
+                        <option value="收入">收入</option>
+                        <option value="其他">其他</option>
+                    </select>
+                </label>
+                <label class="flex flex-col gap-1 text-xs text-75">
+                    账户
+                    <select
+                        name="account"
+                        class="h-10 px-3 rounded-xl bg-[var(--page-bg)] border border-black/[0.08] dark:border-white/[0.12] text-sm text-90 focus:outline-none focus:border-[var(--primary)]"
+                    >
+                        <option value="支付宝">支付宝</option>
+                        <option value="微信支付">微信支付</option>
+                        <option value="银行卡">银行卡</option>
+                        <option value="校园卡">校园卡</option>
+                        <option value="信用卡">信用卡</option>
+                    </select>
+                </label>
+            </div>
+
+            <!-- 仅订阅类型显示：周期与备注 -->
+            <div id="sub-extra-fields" class="hidden grid-cols-2 gap-3">
+                <label class="flex flex-col gap-1 text-xs text-75">
+                    扣款周期
+                    <select
+                        name="cycle"
+                        class="h-10 px-3 rounded-xl bg-[var(--page-bg)] border border-black/[0.08] dark:border-white/[0.12] text-sm text-90 focus:outline-none focus:border-[var(--primary)]"
+                    >
+                        <option value="monthly">每月</option>
+                        <option value="yearly">每年</option>
+                    </select>
+                </label>
+                <label class="flex flex-col gap-1 text-xs text-75">
+                    备注 / 外币参考
+                    <input
+                        type="text"
+                        name="note"
+                        placeholder="例如：约 $12.99"
+                        class="h-10 px-3 rounded-xl bg-[var(--page-bg)] border border-black/[0.08] dark:border-white/[0.12] text-sm text-90 focus:outline-none focus:border-[var(--primary)]"
+                    />
+                </label>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button
+                    type="button"
+                    id="btn-cancel-add"
+                    class="px-4 h-9 rounded-xl btn-regular text-xs font-semibold"
+                >
+                    取消
+                </button>
+                <button
+                    type="submit"
+                    class="px-5 h-9 rounded-xl bg-[var(--primary)] text-white text-xs font-bold hover:opacity-90 active:scale-95 transition"
+                >
+                    保存这笔
+                </button>
+            </div>
+        </form>
+    </div>
+</Layout>
+
+<style>
+    .stage-panel {
+        background: rgba(255, 255, 255, 0.52);
+        border: 1px solid rgba(255, 255, 255, 0.65);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+    }
+    :global(.dark) .stage-panel {
+        background: rgba(255, 255, 255, 0.045);
+        border-color: rgba(255, 255, 255, 0.08);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+        display: none;
+    }
+    .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+
+    /* 底部悬浮 Tab 激活态 */
+    .ledger-tab {
+        color: rgba(0, 0, 0, 0.65);
+    }
+    :global(.dark) .ledger-tab {
+        color: rgba(255, 255, 255, 0.72);
+    }
+    .ledger-tab.is-active {
+        background: var(--card-bg);
+        color: var(--primary);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+    :global(.dark) .ledger-tab.is-active {
+        background: rgba(255, 255, 255, 0.14);
+        color: var(--primary);
+    }
+
+    /* 票根舞台背景 */
+    .ledger-stage {
+        background: linear-gradient(
+            160deg,
+            oklch(0.86 0.06 var(--hue)) 0%,
+            oklch(0.92 0.04 var(--hue)) 58%,
+            oklch(0.95 0.025 var(--hue)) 100%
+        );
+        border: 1px solid rgba(255, 255, 255, 0.55);
+    }
+    :global(.dark) .ledger-stage {
+        background: linear-gradient(
+            160deg,
+            oklch(0.28 0.04 var(--hue)) 0%,
+            oklch(0.22 0.03 var(--hue)) 100%
+        );
+        border-color: rgba(255, 255, 255, 0.08);
+    }
+
+    .fan-layer {
+        position: absolute;
+        width: 12.6rem;
+        height: 16.4rem;
+        border-radius: 1.4rem;
+        box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.45);
+    }
+    .fan-l1 {
+        background: #dbeafe;
+        transform: translateX(-16px) rotate(-6deg);
+        opacity: 0.92;
+        z-index: 3;
+    }
+    .fan-l2 {
+        background: #fde68a;
+        transform: translateX(-30px) rotate(-12deg);
+        opacity: 0.85;
+        z-index: 2;
+    }
+    .fan-l3 {
+        background: #bfdbfe;
+        transform: translateX(-42px) rotate(-18deg);
+        opacity: 0.72;
+        z-index: 1;
+    }
+    .fan-r1 {
+        background: #fed7aa;
+        transform: translateX(16px) rotate(6deg);
+        opacity: 0.92;
+        z-index: 3;
+    }
+    .fan-r2 {
+        background: #bae6fd;
+        transform: translateX(30px) rotate(12deg);
+        opacity: 0.85;
+        z-index: 2;
+    }
+    .fan-r3 {
+        background: #fecdd3;
+        transform: translateX(42px) rotate(18deg);
+        opacity: 0.72;
+        z-index: 1;
+    }
+    :global(.dark) .fan-layer {
+        border-color: rgba(255, 255, 255, 0.12);
+        opacity: 0.42;
+    }
+
+    .fan-front {
+        background: var(--card-bg);
+        box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.22);
+        border: 1px solid rgba(255, 255, 255, 0.7);
+    }
+    :global(.dark) .fan-front {
+        border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .hero-perforation,
+    .sub-perforation {
+        border-top: 2px dashed var(--line-divider);
+    }
+    .hero-perforation::before,
+    .hero-perforation::after {
+        content: "";
+        position: absolute;
+        top: -10px;
+        width: 18px;
+        height: 18px;
+        border-radius: 9999px;
+        background: oklch(0.91 0.04 var(--hue));
+    }
+    .hero-perforation::before {
+        left: -29px;
+    }
+    .hero-perforation::after {
+        right: -29px;
+    }
+    :global(.dark) .hero-perforation::before,
+    :global(.dark) .hero-perforation::after {
+        background: oklch(0.25 0.035 var(--hue));
+    }
+
+    /* 订阅弹窗锯齿缺口（透明遮罩背景用深灰半透明近似融合） */
+    .sub-perforation::before,
+    .sub-perforation::after {
+        content: "";
+        position: absolute;
+        top: -10px;
+        width: 20px;
+        height: 20px;
+        border-radius: 9999px;
+        background: rgba(0, 0, 0, 0.45);
+    }
+    .sub-perforation::before {
+        left: -34px;
+    }
+    .sub-perforation::after {
+        right: -34px;
+    }
+
+    /* 斜纹预算条 */
+    .budget-track {
+        background: repeating-linear-gradient(
+            135deg,
+            rgba(0, 0, 0, 0.025) 0px,
+            rgba(0, 0, 0, 0.025) 6px,
+            rgba(0, 0, 0, 0.06) 6px,
+            rgba(0, 0, 0, 0.06) 10px
+        );
+    }
+    :global(.dark) .budget-track {
+        background: repeating-linear-gradient(
+            135deg,
+            rgba(255, 255, 255, 0.03) 0px,
+            rgba(255, 255, 255, 0.03) 6px,
+            rgba(255, 255, 255, 0.07) 6px,
+            rgba(255, 255, 255, 0.07) 10px
+        );
+    }
+</style>
+
+<script>
+    import {
+        DEFAULT_CSV_URL,
+        type LedgerEntry,
+        type LedgerStatus,
+        type LedgerType,
+        addDays,
+        downloadCSV,
+        fetchRemoteCSV,
+        formatMoney,
+        getMonthSummary,
+        loadBudget,
+        loadLocalEntries,
+        parseCSV,
+        parseDateLocal,
+        saveBudget,
+        saveLocalEntries,
+        todayISO,
+    } from "../lib/ledger-store";
+
+    const WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+    const STATUS_META: Record<string, { label: string; cls: string }> = {
+        active: {
+            label: "待扣款",
+            cls: "bg-sky-500/12 text-sky-600 dark:text-sky-400",
+        },
+        paid: {
+            label: "已扣款",
+            cls: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
+        },
+        paused: {
+            label: "已暂停",
+            cls: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
+        },
+        cancelled: {
+            label: "已取消",
+            cls: "bg-rose-500/12 text-rose-600 dark:text-rose-400",
+        },
+    };
+
+    const today = todayISO();
+    let entries: LedgerEntry[] = [];
+    let selectedDate = today;
+    let budget = loadBudget();
+    let draftType: LedgerType = "expense";
+    let activeView: "overview" | "calendar" | "subs" = "overview";
+    let currentSubId: string | null = null;
+
+    // 日历显示年月
+    const initD = parseDateLocal(today);
+    let calYear = initD.getFullYear();
+    let calMonth = initD.getMonth();
+
+    function renderStageDashboard(
+        year: number,
+        monthIndex: number,
+        summary: ReturnType<typeof getMonthSummary>,
+    ) {
+        // 1. 半圆预算仪表盘（弧长 ≈ π × 74 ≈ 232.48）
+        const arcLen = 232.48;
+        const ratio = Math.max(0, Math.min(100, summary.spentRatio));
+        const arcEl = document.getElementById("dash-gauge-arc");
+        if (arcEl) {
+            arcEl.style.strokeDashoffset = String(arcLen * (1 - ratio / 100));
+            arcEl.setAttribute(
+                "stroke",
+                ratio >= 90 ? "#f43f5e" : "var(--primary)",
+            );
+        }
+        const pctEl = document.getElementById("dash-gauge-pct");
+        if (pctEl) pctEl.textContent = `${ratio}%`;
+
+        // 2. 净结余 / 订阅月均 / 最大单笔
+        const balance = summary.income - summary.expense;
+        const balEl = document.getElementById("dash-balance");
+        if (balEl)
+            balEl.textContent = `${balance < 0 ? "-" : ""}${formatMoney(Math.abs(balance))}`;
+
+        const activeSubs = entries.filter(
+            (e) =>
+                e.type === "subscription" &&
+                e.status !== "paused" &&
+                e.status !== "cancelled",
+        );
+        const subMonthlyAvg = activeSubs.reduce(
+            (sum, s) => sum + (s.cycle === "yearly" ? s.amount / 12 : s.amount),
+            0,
+        );
+        const subEl = document.getElementById("dash-sub-avg");
+        if (subEl) subEl.textContent = formatMoney(subMonthlyAvg);
+
+        const expensesInMonth = summary.entries.filter(
+            (e) =>
+                e.type !== "income" &&
+                e.status !== "paused" &&
+                e.status !== "cancelled",
+        );
+        const maxItem = expensesInMonth.reduce<LedgerEntry | null>(
+            (best, cur) => (!best || cur.amount > best.amount ? cur : best),
+            null,
+        );
+        const maxEl = document.getElementById("dash-max-item");
+        if (maxEl) {
+            maxEl.textContent = maxItem
+                ? `${maxItem.title} · ${formatMoney(maxItem.amount)}`
+                : "暂无记录";
+        }
+
+        // 3. 近 7 天消费柱状图（与左侧刻度尺 7 天对齐）
+        const weekDays = Array.from({ length: 7 }, (_, i) =>
+            addDays(selectedDate, i - 3),
+        );
+        const daySums = weekDays.map((iso) => ({
+            iso,
+            day: parseDateLocal(iso).getDate(),
+            sum: entries
+                .filter(
+                    (e) =>
+                        e.date === iso &&
+                        e.type !== "income" &&
+                        e.status !== "paused" &&
+                        e.status !== "cancelled",
+                )
+                .reduce((s, e) => s + e.amount, 0),
+        }));
+        const weekTotal = daySums.reduce((s, d) => s + d.sum, 0);
+        const maxDaySum = Math.max(...daySums.map((d) => d.sum), 1);
+
+        const weekTotalEl = document.getElementById("dash-week-total");
+        if (weekTotalEl) weekTotalEl.textContent = formatMoney(weekTotal);
+
+        const barsEl = document.getElementById("dash-week-bars");
+        if (barsEl) {
+            barsEl.innerHTML = daySums
+                .map((d) => {
+                    const hPct =
+                        d.sum > 0
+                            ? Math.max(
+                                  14,
+                                  Math.round((d.sum / maxDaySum) * 100),
+                              )
+                            : 8;
+                    const isSel = d.iso === selectedDate;
+                    return `
+                        <button
+                            type="button"
+                            data-iso="${d.iso}"
+                            title="${d.iso}：${formatMoney(d.sum)}"
+                            class="dash-bar-btn flex flex-col items-center justify-end gap-1 h-full cursor-pointer group"
+                        >
+                            <span
+                                style="height:${hPct}%;"
+                                class="w-full max-w-[1.2rem] rounded-t-md transition-all duration-300 ${
+                                    isSel
+                                        ? "bg-rose-500"
+                                        : d.sum > 0
+                                          ? "bg-[var(--primary)]/80 group-hover:bg-[var(--primary)]"
+                                          : "bg-black/[0.08] dark:bg-white/[0.12]"
+                                }"
+                            ></span>
+                            <span class="text-[10px] tabular-nums leading-none ${isSel ? "text-90 font-bold" : "text-50"}">${d.day}</span>
+                        </button>
+                    `;
+                })
+                .join("");
+
+            barsEl
+                .querySelectorAll<HTMLButtonElement>(".dash-bar-btn")
+                .forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        selectedDate = btn.dataset.iso || today;
+                        const sd = parseDateLocal(selectedDate);
+                        calYear = sd.getFullYear();
+                        calMonth = sd.getMonth();
+                        render();
+                    });
+                });
+        }
+
+        // 4. 支出分类 Top 3
+        const catMonthEl = document.getElementById("dash-cat-month");
+        if (catMonthEl) catMonthEl.textContent = `${monthIndex + 1}月`;
+
+        const catTotals = new Map<string, number>();
+        for (const e of expensesInMonth) {
+            catTotals.set(
+                e.category,
+                (catTotals.get(e.category) || 0) + e.amount,
+            );
+        }
+        const topCats = [...catTotals.entries()]
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 3);
+
+        const catListEl = document.getElementById("dash-cat-list");
+        if (catListEl) {
+            if (topCats.length === 0) {
+                catListEl.innerHTML = `<div class="text-xs text-50 py-3">本月暂无支出分类</div>`;
+            } else {
+                catListEl.innerHTML = topCats
+                    .map(([name, val]) => {
+                        const pct =
+                            summary.expense > 0
+                                ? Math.round((val / summary.expense) * 100)
+                                : 0;
+                        return `
+                            <div>
+                                <div class="flex items-center justify-between text-[11px] mb-1">
+                                    <span class="font-semibold text-90 truncate">${escapeHtml(name)}</span>
+                                    <span class="text-50 tabular-nums shrink-0">${formatMoney(val)} · ${pct}%</span>
+                                </div>
+                                <div class="h-1.5 w-full rounded-full bg-black/[0.06] dark:bg-white/[0.1] overflow-hidden">
+                                    <div class="h-full rounded-full bg-[var(--primary)] transition-all duration-500" style="width:${Math.max(4, pct)}%;"></div>
+                                </div>
+                            </div>
+                        `;
+                    })
+                    .join("");
+            }
+        }
+    }
+
+    function showToast(msg: string) {
+        const el = document.getElementById("ledger-toast");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove("opacity-0", "pointer-events-none");
+        window.setTimeout(
+            () => el.classList.add("opacity-0", "pointer-events-none"),
+            2200,
+        );
+    }
+
+    function escapeHtml(str: string) {
+        return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    function fmtCompact(val: number) {
+        if (val >= 1000) return `${(val / 1000).toFixed(1)}k`;
+        return Number.isInteger(val) ? String(val) : val.toFixed(0);
+    }
+
+    function getStatusBadgeHtml(status: LedgerStatus) {
+        const meta = STATUS_META[status || "active"] || STATUS_META.active;
+        return `<span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${meta.cls}">${meta.label}</span>`;
+    }
+
+    function getSubCountdownText(dateIso: string, status: LedgerStatus) {
+        if (status === "paid") return "本月已标记扣款";
+        if (status === "paused") return "该订阅已暂停";
+        if (status === "cancelled") return "该订阅已取消";
+        const target = parseDateLocal(dateIso);
+        const now = parseDateLocal(today);
+        const diff = Math.round((target.getTime() - now.getTime()) / 86400000);
+        const md = `${target.getMonth() + 1}月${target.getDate()}日`;
+        if (diff > 0) return `下次扣款 ${md} · ${diff} 天后`;
+        if (diff === 0) return `今天（${md}）扣款`;
+        return `应扣日期 ${md} · 已过 ${Math.abs(diff)} 天`;
+    }
+
+    // ---- 视图切换 ----
+    function switchView(view: "overview" | "calendar" | "subs") {
+        activeView = view;
+        document
+            .getElementById("view-overview")
+            ?.classList.toggle("hidden", view !== "overview");
+        document
+            .getElementById("view-calendar")
+            ?.classList.toggle("hidden", view !== "calendar");
+        document
+            .getElementById("view-subs")
+            ?.classList.toggle("hidden", view !== "subs");
+        document
+            .querySelectorAll<HTMLButtonElement>(".ledger-tab")
+            .forEach((btn) => {
+                btn.classList.toggle("is-active", btn.dataset.view === view);
+            });
+        render();
+    }
+
+    document
+        .querySelectorAll<HTMLButtonElement>(".ledger-tab")
+        .forEach((btn) => {
+            btn.addEventListener("click", () => {
+                switchView(
+                    (btn.dataset.view as "overview" | "calendar" | "subs") ||
+                        "overview",
+                );
+            });
+        });
+
+    // ---- 概览渲染 ----
+    function renderRuler() {
+        const ruler = document.getElementById("date-ruler");
+        if (!ruler) return;
+        const days = Array.from({ length: 7 }, (_, i) =>
+            addDays(selectedDate, i - 3),
+        );
+        ruler.innerHTML = days
+            .map((iso) => {
+                const d = parseDateLocal(iso);
+                const isSelected = iso === selectedDate;
+                const dayExpense = entries
+                    .filter(
+                        (e) =>
+                            e.date === iso &&
+                            e.type !== "income" &&
+                            e.status !== "paused" &&
+                            e.status !== "cancelled",
+                    )
+                    .reduce((sum, e) => sum + e.amount, 0);
+                return `
+					<button
+						type="button"
+						data-iso="${iso}"
+						class="ruler-day flex-1 min-w-[3.2rem] flex flex-col items-center gap-1.5 py-1.5 rounded-xl transition cursor-pointer ${isSelected ? "text-90 font-black" : "text-50 hover:text-90"}"
+					>
+						<span class="w-[2px] ${isSelected ? "h-5 bg-transparent" : "h-4 bg-90/35"} rounded-full"></span>
+						<span class="text-sm tabular-nums">${d.getDate()}</span>
+						<span class="w-1.5 h-1.5 rounded-full ${dayExpense > 0 ? "bg-rose-500" : isSelected ? "border border-90/50" : "bg-transparent"}"></span>
+					</button>
+				`;
+            })
+            .join("");
+
+        ruler
+            .querySelectorAll<HTMLButtonElement>(".ruler-day")
+            .forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    selectedDate = btn.dataset.iso || today;
+                    const sd = parseDateLocal(selectedDate);
+                    calYear = sd.getFullYear();
+                    calMonth = sd.getMonth();
+                    render();
+                });
+            });
+    }
+
+    function renderOverview() {
+        const d = parseDateLocal(selectedDate);
+        const isToday = selectedDate === today;
+
+        const dayEntries = entries.filter((e) => e.date === selectedDate);
+        const dayExpense = dayEntries
+            .filter(
+                (e) =>
+                    e.type !== "income" &&
+                    e.status !== "paused" &&
+                    e.status !== "cancelled",
+            )
+            .reduce((s, e) => s + e.amount, 0);
+
+        document.getElementById("hero-ticket-title")!.textContent =
+            dayEntries.length > 0
+                ? `共 ${dayEntries.length} 笔记录`
+                : isToday
+                  ? "今天还没记账"
+                  : "这一天无记录";
+        document.getElementById("hero-ticket-date")!.textContent =
+            `${d.getMonth() + 1}月${d.getDate()}日 ${WEEKDAYS[d.getDay()]}`;
+        document.getElementById("hero-ticket-amount")!.textContent =
+            formatMoney(dayExpense);
+        document.getElementById("hero-ticket-hint")!.textContent =
+            dayEntries.length > 0 ? "点一下，再记一笔" : "点一下，记一笔";
+
+        renderRuler();
+
+        const summary = getMonthSummary(
+            entries,
+            d.getFullYear(),
+            d.getMonth(),
+            budget,
+        );
+        document.getElementById("summary-month-label")!.textContent =
+            `${d.getMonth() + 1}月支出`;
+        document.getElementById("summary-expense")!.textContent = formatMoney(
+            summary.expense,
+        );
+        document.getElementById("summary-income")!.textContent =
+            `+${formatMoney(summary.income)}`;
+        document.getElementById("summary-count")!.textContent =
+            `${summary.count} 笔`;
+
+        const spentBar = document.getElementById("budget-spent-bar");
+        if (spentBar) spentBar.style.width = `${summary.spentRatio}%`;
+        document.getElementById("budget-pct-label")!.textContent =
+            `已花 ${summary.spentRatio}%`;
+        document.getElementById("budget-spent-label")!.textContent =
+            formatMoney(summary.expense);
+        document.getElementById("budget-daily-label")!.textContent =
+            summary.remaining >= 0
+                ? `预算还剩 · 每天 ${formatMoney(summary.dailyBudget)}`
+                : `已超支 · 点击右侧调预算`;
+        document.getElementById("btn-edit-budget")!.textContent =
+            summary.remaining >= 0
+                ? formatMoney(summary.remaining)
+                : `-${formatMoney(Math.abs(summary.remaining))}`;
+
+        document.getElementById("list-title")!.textContent =
+            `${d.getMonth() + 1}月流水`;
+        const listEl = document.getElementById("ledger-list");
+        if (!listEl) return;
+
+        if (summary.entries.length === 0) {
+            listEl.innerHTML = `<div class="py-10 text-center text-xs text-50">本月暂无账单，点击右上角「记一笔」或导入 CSV 吧。</div>`;
+            return;
+        }
+
+        listEl.innerHTML = summary.entries
+            .map((e) => {
+                const isIncome = e.type === "income";
+                const isSub = e.type === "subscription";
+                const sign = isIncome ? "+" : "-";
+                const muted = e.status === "paused" || e.status === "cancelled";
+                const amtCls = muted
+                    ? "line-through text-30"
+                    : isIncome
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-90";
+                return `
+					<div class="py-3 flex items-center justify-between gap-3 group ${isSub ? "cursor-pointer hover:bg-black/[0.02] dark:hover:bg-white/[0.03] -mx-2 px-2 rounded-xl transition" : ""}" ${isSub ? `data-sub-id="${escapeHtml(e.id)}"` : ""}>
+						<div class="min-w-0 flex-1">
+							<div class="flex items-center gap-2">
+								<span class="text-sm font-bold ${muted ? "text-50 line-through" : "text-90"} truncate">${escapeHtml(e.title)}</span>
+								${isSub ? getStatusBadgeHtml(e.status) : ""}
+							</div>
+							<div class="text-[11px] text-50 mt-0.5">
+								${escapeHtml(e.date)} · ${escapeHtml(e.category)} · ${escapeHtml(e.account)}${e.note ? ` · ${escapeHtml(e.note)}` : ""}
+							</div>
+						</div>
+						<div class="flex items-center gap-3 shrink-0">
+							<span class="text-sm font-extrabold tabular-nums ${amtCls}">${sign}${formatMoney(e.amount)}</span>
+							<button
+								type="button"
+								data-del-id="${escapeHtml(e.id)}"
+								class="del-btn opacity-0 group-hover:opacity-100 text-xs text-rose-500 hover:underline transition"
+							>
+								删除
+							</button>
+						</div>
+					</div>
+				`;
+            })
+            .join("");
+
+        bindEntryListEvents(listEl);
+        renderStageDashboard(d.getFullYear(), d.getMonth(), summary);
+    }
+
+    // ---- 日历渲染 ----
+    function renderCalendar() {
+        const summary = getMonthSummary(entries, calYear, calMonth, budget);
+        document.getElementById("cal-month-title")!.textContent =
+            `${calYear}年 ${calMonth + 1}月`;
+        document.getElementById("cal-month-stats")!.textContent =
+            `${summary.count} 笔 · 支出 ${formatMoney(summary.expense)} · 收入 ${formatMoney(summary.income)}`;
+
+        const firstDay = new Date(calYear, calMonth, 1);
+        const startOffset = (firstDay.getDay() || 7) - 1; // 周一 = 0
+        const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+
+        const cells: string[] = [];
+        for (let i = 0; i < startOffset; i++) {
+            cells.push(`<div class="h-14 md:h-16"></div>`);
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+            const iso = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+            const dayItems = entries.filter((e) => e.date === iso);
+            const subItems = dayItems.filter((e) => e.type === "subscription");
+            const dayExp = dayItems
+                .filter(
+                    (e) =>
+                        e.type !== "income" &&
+                        e.status !== "paused" &&
+                        e.status !== "cancelled",
+                )
+                .reduce((s, e) => s + e.amount, 0);
+
+            const isSelected = iso === selectedDate;
+            const isToday = iso === today;
+            const hasSub = subItems.length > 0;
+
+            cells.push(`
+				<button
+					type="button"
+					data-cal-iso="${iso}"
+					class="cal-cell h-14 md:h-16 rounded-2xl p-1 flex flex-col items-center justify-center gap-0.5 transition cursor-pointer border ${
+                        isSelected
+                            ? "border-[var(--primary)] bg-[var(--primary)]/10 ring-2 ring-[var(--primary)]/20"
+                            : hasSub
+                              ? "border-amber-400/60 bg-amber-500/8 hover:border-[var(--primary)]"
+                              : "border-black/[0.04] dark:border-white/[0.06] bg-[var(--page-bg)] hover:border-[var(--primary)]/50"
+                    }"
+				>
+					<span class="text-xs md:text-sm font-bold ${isToday ? "text-rose-500" : isSelected ? "text-[var(--primary)]" : "text-90"} tabular-nums">
+						${day}
+					</span>
+					${
+                        hasSub
+                            ? `<span class="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-[var(--primary)]/15 text-[var(--primary)] leading-none truncate max-w-full">${escapeHtml(subItems[0].title.slice(0, 2))}</span>`
+                            : dayExp > 0
+                              ? `<span class="text-[10px] text-50 tabular-nums leading-none">${fmtCompact(dayExp)}</span>`
+                              : `<span class="h-[14px]"></span>`
+                    }
+				</button>
+			`);
+        }
+
+        const grid = document.getElementById("cal-grid");
+        if (grid) {
+            grid.innerHTML = cells.join("");
+            grid.querySelectorAll<HTMLButtonElement>(".cal-cell").forEach(
+                (btn) => {
+                    btn.addEventListener("click", () => {
+                        selectedDate = btn.dataset.calIso || today;
+                        renderCalendar();
+                    });
+                },
+            );
+        }
+
+        // 当日明细
+        const sd = parseDateLocal(selectedDate);
+        document.getElementById("cal-day-title")!.textContent =
+            `${sd.getMonth() + 1}月${sd.getDate()}日 ${WEEKDAYS[sd.getDay()]}`;
+        const dayList = document.getElementById("cal-day-list");
+        if (!dayList) return;
+
+        const dayEntries = entries.filter((e) => e.date === selectedDate);
+        if (dayEntries.length === 0) {
+            dayList.innerHTML = `<div class="py-8 text-center text-xs text-50">这一天没有记录。</div>`;
+            return;
+        }
+
+        dayList.innerHTML = dayEntries
+            .map((e) => {
+                const isSub = e.type === "subscription";
+                const isIncome = e.type === "income";
+                const muted = e.status === "paused" || e.status === "cancelled";
+                return `
+					<div
+						class="p-4 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-[var(--page-bg)] flex items-center justify-between gap-3 ${isSub ? "cursor-pointer hover:border-[var(--primary)] transition" : ""}"
+						${isSub ? `data-sub-id="${escapeHtml(e.id)}"` : ""}
+					>
+						<div class="flex items-center gap-3 min-w-0">
+							<div class="w-10 h-10 rounded-xl ${isSub ? "bg-[var(--primary)]/15 text-[var(--primary)]" : isIncome ? "bg-emerald-500/15 text-emerald-600" : "bg-black/[0.06] dark:bg-white/[0.1] text-75"} flex items-center justify-center font-black text-sm shrink-0">
+								${escapeHtml(e.title.slice(0, 1))}
+							</div>
+							<div class="min-w-0">
+								<div class="flex items-center gap-2">
+									<span class="text-sm font-bold ${muted ? "line-through text-50" : "text-90"} truncate">${escapeHtml(e.title)}</span>
+									${isSub ? getStatusBadgeHtml(e.status) : ""}
+								</div>
+								<div class="text-[11px] text-50 mt-0.5">
+									${escapeHtml(e.category)} · ${escapeHtml(e.account)}${isSub ? " · 点击打开票根" : ""}
+								</div>
+							</div>
+						</div>
+						<div class="text-right shrink-0">
+							<div class="text-sm font-black tabular-nums ${muted ? "line-through text-30" : isIncome ? "text-emerald-600 dark:text-emerald-400" : "text-90"}">
+								${isIncome ? "+" : ""}${formatMoney(e.amount)}
+							</div>
+							${e.note ? `<div class="text-[10px] text-50 mt-0.5">${escapeHtml(e.note)}</div>` : ""}
+						</div>
+					</div>
+				`;
+            })
+            .join("");
+
+        bindEntryListEvents(dayList);
+    }
+
+    // ---- 订阅列表渲染 ----
+    function renderSubs() {
+        const subs = entries.filter((e) => e.type === "subscription");
+        const activeSubs = subs.filter(
+            (e) => e.status !== "paused" && e.status !== "cancelled",
+        );
+        const monthlyAvg = activeSubs.reduce((sum, s) => {
+            return sum + (s.cycle === "yearly" ? s.amount / 12 : s.amount);
+        }, 0);
+
+        document.getElementById("subs-monthly-total")!.textContent =
+            formatMoney(monthlyAvg);
+        document.getElementById("subs-count-summary")!.textContent =
+            `活跃 ${activeSubs.length} / 共 ${subs.length} 个订阅`;
+
+        const grid = document.getElementById("subs-grid");
+        if (!grid) return;
+
+        if (subs.length === 0) {
+            grid.innerHTML = `<div class="col-span-full card-base card-shadow p-10 text-center text-xs text-50">暂无周期订阅，点击右上角「记一笔」切换到「订阅」添加吧。</div>`;
+            return;
+        }
+
+        grid.innerHTML = subs
+            .map((s) => {
+                const muted = s.status === "paused" || s.status === "cancelled";
+                return `
+					<button
+						type="button"
+						data-sub-id="${escapeHtml(s.id)}"
+						class="card-base card-shadow p-5 text-left flex flex-col justify-between gap-4 border border-black/[0.05] dark:border-white/[0.08] hover:border-[var(--primary)] transition active:scale-[0.99] cursor-pointer"
+					>
+						<div class="flex items-start justify-between gap-3 w-full">
+							<div class="flex items-center gap-3 min-w-0">
+								<div class="w-11 h-11 rounded-2xl bg-[var(--primary)]/12 text-[var(--primary)] flex items-center justify-center font-black text-base shrink-0">
+									${escapeHtml(s.title.slice(0, 1))}
+								</div>
+								<div class="min-w-0">
+									<div class="text-base font-extrabold ${muted ? "line-through text-50" : "text-90"} truncate">${escapeHtml(s.title)}</div>
+									<div class="text-[11px] text-50 mt-0.5">${s.cycle === "yearly" ? "每年" : "每月"} · ${escapeHtml(s.account)}</div>
+								</div>
+							</div>
+							${getStatusBadgeHtml(s.status)}
+						</div>
+
+						<div class="w-full pt-3 border-t border-dashed border-[var(--line-divider)] flex items-end justify-between gap-2">
+							<span class="text-xs text-50">${escapeHtml(getSubCountdownText(s.date, s.status))}</span>
+							<span class="text-lg font-black tabular-nums ${muted ? "text-30 line-through" : "text-90"}">${formatMoney(s.amount)}</span>
+						</div>
+					</button>
+				`;
+            })
+            .join("");
+
+        bindEntryListEvents(grid);
+    }
+
+    function bindEntryListEvents(container: HTMLElement) {
+        container
+            .querySelectorAll<HTMLElement>("[data-sub-id]")
+            .forEach((el) => {
+                el.addEventListener("click", (ev) => {
+                    if ((ev.target as HTMLElement).closest(".del-btn")) return;
+                    openSubModal(el.dataset.subId || "");
+                });
+            });
+
+        container
+            .querySelectorAll<HTMLButtonElement>(".del-btn")
+            .forEach((btn) => {
+                btn.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    const id = btn.dataset.delId;
+                    entries = entries.filter((item) => item.id !== id);
+                    saveLocalEntries(entries);
+                    render();
+                    showToast("已删除该笔记录");
+                });
+            });
+    }
+
+    // ---- 订阅详情票根弹窗 ----
+    const subModal = document.getElementById("sub-modal");
+    const subPanel = document.getElementById("sub-modal-panel");
+
+    function openSubModal(id: string) {
+        const item = entries.find((e) => e.id === id);
+        if (!item || !subModal || !subPanel) return;
+        currentSubId = id;
+
+        const d = parseDateLocal(item.date);
+        document.getElementById("sub-modal-icon")!.textContent =
+            item.title.slice(0, 1);
+        document.getElementById("sub-modal-title")!.textContent = item.title;
+        document.getElementById("sub-modal-date")!.textContent =
+            `${d.getMonth() + 1}月${d.getDate()}日 ${WEEKDAYS[d.getDay()]}`;
+        document.getElementById("sub-modal-amount")!.textContent = formatMoney(
+            item.amount,
+        );
+        document.getElementById("sub-modal-note")!.textContent =
+            item.note || "";
+        document.getElementById("sub-modal-cycle")!.textContent =
+            item.cycle === "yearly" ? "每年" : "每月";
+        document.getElementById("sub-modal-account")!.textContent =
+            item.account;
+        document.getElementById("sub-modal-status")!.innerHTML =
+            getStatusBadgeHtml(item.status);
+        document.getElementById("sub-modal-countdown")!.textContent =
+            getSubCountdownText(item.date, item.status);
+
+        // 根据当前状态动态更新按钮文案
+        document.getElementById("sub-action-paid-label")!.textContent =
+            item.status === "paid" ? "恢复待扣" : "标记已扣";
+        document.getElementById("sub-action-pause-label")!.textContent =
+            item.status === "paused" ? "恢复订阅" : "暂停";
+        document.getElementById("sub-action-cancel-label")!.textContent =
+            item.status === "cancelled" ? "恢复账单" : "取消账单";
+
+        subModal.classList.remove("opacity-0", "pointer-events-none");
+        subPanel.classList.remove("scale-95");
+        subModal.setAttribute("aria-hidden", "false");
+    }
+
+    function closeSubModal() {
+        if (!subModal || !subPanel) return;
+        subModal.classList.add("opacity-0", "pointer-events-none");
+        subPanel.classList.add("scale-95");
+        subModal.setAttribute("aria-hidden", "true");
+        currentSubId = null;
+    }
+
+    function toggleSubStatus(targetStatus: LedgerStatus, okMsg: string) {
+        if (!currentSubId) return;
+        const item = entries.find((e) => e.id === currentSubId);
+        if (!item) return;
+        item.status = item.status === targetStatus ? "active" : targetStatus;
+        saveLocalEntries(entries);
+        openSubModal(item.id);
+        render();
+        showToast(item.status === "active" ? "已恢复为待扣款" : okMsg);
+    }
+
+    document
+        .getElementById("sub-action-paid")
+        ?.addEventListener("click", () =>
+            toggleSubStatus("paid", "已标记本月扣款"),
+        );
+    document
+        .getElementById("sub-action-pause")
+        ?.addEventListener("click", () =>
+            toggleSubStatus("paused", "已暂停该订阅"),
+        );
+    document
+        .getElementById("sub-action-cancel")
+        ?.addEventListener("click", () =>
+            toggleSubStatus("cancelled", "已取消该账单"),
+        );
+    document
+        .getElementById("sub-close-btn")
+        ?.addEventListener("click", closeSubModal);
+    subModal?.addEventListener("click", (e) => {
+        if (e.target === subModal) closeSubModal();
+    });
+
+    // ---- 日历翻月 ----
+    document.getElementById("cal-prev-month")?.addEventListener("click", () => {
+        calMonth--;
+        if (calMonth < 0) {
+            calMonth = 11;
+            calYear--;
+        }
+        renderCalendar();
+    });
+    document.getElementById("cal-next-month")?.addEventListener("click", () => {
+        calMonth++;
+        if (calMonth > 11) {
+            calMonth = 0;
+            calYear++;
+        }
+        renderCalendar();
+    });
+    document.getElementById("cal-today-btn")?.addEventListener("click", () => {
+        const n = parseDateLocal(today);
+        calYear = n.getFullYear();
+        calMonth = n.getMonth();
+        selectedDate = today;
+        renderCalendar();
+    });
+    document
+        .getElementById("cal-add-day-btn")
+        ?.addEventListener("click", openAddModal);
+
+    // ---- 总渲染入口 ----
+    function render() {
+        const d = parseDateLocal(selectedDate);
+        const isToday = selectedDate === today;
+        const heading = document.getElementById("ledger-heading");
+        const sub = document.getElementById("ledger-subheading");
+        if (heading) {
+            heading.textContent =
+                activeView === "subs"
+                    ? "周期订阅"
+                    : activeView === "calendar"
+                      ? "账单日历"
+                      : isToday
+                        ? "今天"
+                        : `${d.getMonth() + 1}月${d.getDate()}日`;
+        }
+        if (sub) {
+            sub.textContent = `${WEEKDAYS[d.getDay()]} · ${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+        }
+
+        renderOverview();
+        renderCalendar();
+        renderSubs();
+    }
+
+    // ---- 新增记账弹窗 ----
+    const addModal = document.getElementById("add-modal");
+    const addForm = document.getElementById(
+        "add-form",
+    ) as HTMLFormElement | null;
+    const subExtraFields = document.getElementById("sub-extra-fields");
+
+    function openAddModal() {
+        if (!addModal || !addForm) return;
+        (addForm.elements.namedItem("date") as HTMLInputElement).value =
+            selectedDate;
+        addModal.classList.remove("opacity-0", "pointer-events-none");
+        addForm.classList.remove("scale-95");
+        addModal.setAttribute("aria-hidden", "false");
+        (addForm.elements.namedItem("amount") as HTMLInputElement).focus();
+    }
+
+    function closeAddModal() {
+        if (!addModal || !addForm) return;
+        addModal.classList.add("opacity-0", "pointer-events-none");
+        addForm.classList.add("scale-95");
+        addModal.setAttribute("aria-hidden", "true");
+    }
+
+    document
+        .getElementById("btn-open-add")
+        ?.addEventListener("click", openAddModal);
+    document
+        .getElementById("hero-ticket-btn")
+        ?.addEventListener("click", openAddModal);
+    document
+        .getElementById("btn-close-add")
+        ?.addEventListener("click", closeAddModal);
+    document
+        .getElementById("btn-cancel-add")
+        ?.addEventListener("click", closeAddModal);
+    addModal?.addEventListener("click", (e) => {
+        if (e.target === addModal) closeAddModal();
+    });
+
+    const typeTabs = document.querySelectorAll<HTMLButtonElement>(".type-tab");
+    typeTabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+            draftType = (tab.dataset.type as LedgerType) || "expense";
+            typeTabs.forEach((t) => {
+                const active = t === tab;
+                t.classList.toggle("bg-[var(--card-bg)]", active);
+                t.classList.toggle("text-90", active);
+                t.classList.toggle("shadow-sm", active);
+                t.classList.toggle("text-50", !active);
+            });
+            subExtraFields?.classList.toggle(
+                "hidden",
+                draftType !== "subscription",
+            );
+            subExtraFields?.classList.toggle(
+                "grid",
+                draftType === "subscription",
+            );
+            if (addForm) {
+                const catSel = addForm.elements.namedItem(
+                    "category",
+                ) as HTMLSelectElement;
+                if (draftType === "income") catSel.value = "收入";
+                else if (draftType === "subscription") catSel.value = "订阅";
+            }
+        });
+    });
+
+    addForm?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const fd = new FormData(addForm);
+        const amount = Number.parseFloat(String(fd.get("amount") || "0"));
+        if (Number.isNaN(amount) || amount <= 0) return;
+
+        const isSub = draftType === "subscription";
+        const newEntry: LedgerEntry = {
+            id: `${isSub ? "s" : "l"}-${Date.now()}`,
+            type: draftType,
+            title: String(fd.get("title") || "未命名").trim(),
+            amount,
+            currency: "CNY",
+            category: String(fd.get("category") || "其他"),
+            account: String(fd.get("account") || "支付宝"),
+            date: String(fd.get("date") || selectedDate),
+            cycle: isSub
+                ? (fd.get("cycle") as "monthly" | "yearly") || "monthly"
+                : "",
+            status: isSub ? "active" : "",
+            note: isSub ? String(fd.get("note") || "").trim() : "",
+        };
+
+        entries.unshift(newEntry);
+        saveLocalEntries(entries);
+        selectedDate = newEntry.date;
+        const sd = parseDateLocal(selectedDate);
+        calYear = sd.getFullYear();
+        calMonth = sd.getMonth();
+        addForm.reset();
+        closeAddModal();
+        render();
+        showToast(`已记入 ${formatMoney(amount)}`);
+    });
+
+    // 修改月预算 & CSV 操作
+    document
+        .getElementById("btn-edit-budget")
+        ?.addEventListener("click", () => {
+            const raw = window.prompt(
+                "请输入新的月度预算（CNY）：",
+                String(budget),
+            );
+            if (raw === null) return;
+            const val = Number.parseFloat(raw);
+            if (Number.isNaN(val) || val <= 0) {
+                showToast("请输入有效的正数金额");
+                return;
+            }
+            budget = val;
+            saveBudget(budget);
+            render();
+            showToast(`月预算已更新为 ${formatMoney(budget)}`);
+        });
+
+    document.getElementById("btn-export-csv")?.addEventListener("click", () => {
+        downloadCSV(entries);
+        showToast(`已导出 ${entries.length} 条记录`);
+    });
+
+    document
+        .getElementById("input-import-csv")
+        ?.addEventListener("change", async (e) => {
+            const input = e.target as HTMLInputElement;
+            const file = input.files?.[0];
+            if (!file) return;
+            try {
+                const parsed = parseCSV(await file.text());
+                if (parsed.length === 0) {
+                    showToast("CSV 中未解析到有效记录");
+                    return;
+                }
+                entries = parsed;
+                saveLocalEntries(entries);
+                render();
+                showToast(`成功导入 ${parsed.length} 条记录`);
+            } catch {
+                showToast("导入失败，请检查 CSV 格式");
+            } finally {
+                input.value = "";
+            }
+        });
+
+    document
+        .getElementById("btn-sync-csv")
+        ?.addEventListener("click", async () => {
+            try {
+                entries = await fetchRemoteCSV(DEFAULT_CSV_URL);
+                saveLocalEntries(entries);
+                render();
+                showToast(`已同步 ${entries.length} 条记录`);
+            } catch {
+                showToast("同步失败，请确认 public/data/ledger.csv 存在");
+            }
+        });
+
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+            closeSubModal();
+            closeAddModal();
+        }
+    });
+
+    async function init() {
+        const local = loadLocalEntries();
+        if (local && local.length > 0) {
+            entries = local;
+            render();
+            return;
+        }
+        try {
+            entries = await fetchRemoteCSV(DEFAULT_CSV_URL);
+            saveLocalEntries(entries);
+        } catch {
+            entries = [];
+        }
+        render();
+    }
+
+    init();
+</script>
