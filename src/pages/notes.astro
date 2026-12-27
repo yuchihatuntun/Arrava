@@ -1,6 +1,7 @@
 ---
 import Footer from "@components/Footer.astro";
 import Navbar from "@components/Navbar.astro";
+import NoteAiChat from "@components/NoteAiChat.astro";
 import { Icon } from "astro-icon/components";
 import { siteConfig } from "../config";
 import { noteCategories, notesData } from "../data/notes";
@@ -260,6 +261,8 @@ const clientPayload = JSON.stringify({
             </div>
         </div>
     </div>
+
+    <NoteAiChat />
 </Layout>
 
 <style>
@@ -474,6 +477,17 @@ const clientPayload = JSON.stringify({
         modalPanel.classList.remove("scale-95");
         modal.setAttribute("aria-hidden", "false");
         document.body.style.overflow = "hidden";
+
+        const aiCtx = {
+            title: note.title,
+            content: `${note.content}\n\n分类：${note.category}\n标签：${(note.tags || []).join("、")}`,
+        };
+        if (window.setNoteAiContext) {
+            window.setNoteAiContext(aiCtx);
+        } else {
+            // 组件脚本（module）尚未执行时先暂存，由 NoteAiChat 初始化后读取
+            window.__noteAiPendingContext = aiCtx;
+        }
     }
 
     function closeModal() {

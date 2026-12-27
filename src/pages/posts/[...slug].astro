@@ -3,6 +3,7 @@ import { Image } from "astro:assets";
 import { getSortedPosts } from "@utils/content-utils";
 import { getPostUrlBySlug } from "@utils/url-utils";
 import { Icon } from "astro-icon/components";
+import NoteAiChat from "@components/NoteAiChat.astro";
 import PostMeta from "../../components/PostMeta.astro";
 import { licenseConfig, profileConfig } from "../../config";
 import MainGridLayout from "../../layouts/MainGridLayout.astro";
@@ -167,4 +168,6 @@ const readMinutes = Math.max(1, Math.ceil(wordCount / 300));
             )}
         </a>
     </div>
+
+    <NoteAiChat title={entry.data.title} content={entry.body || ""} />
 </MainGridLayout>
