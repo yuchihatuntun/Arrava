@@ -1051,4 +1051,8 @@ const clientPayload = JSON.stringify({
 
     // 首次渲染
     render();
+
+    // 支持从搜索结果带上 ?task= 参数直接打开对应任务抽屉
+    const targetTask = new URLSearchParams(location.search).get("task");
+    if (targetTask) openDrawer(targetTask);
 </script>

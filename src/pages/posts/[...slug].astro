@@ -1,4 +1,5 @@
 ---
+import { Image } from "astro:assets";
 import { getSortedPosts } from "@utils/content-utils";
 import { getPostUrlBySlug } from "@utils/url-utils";
 import { Icon } from "astro-icon/components";
@@ -62,17 +63,17 @@ const readMinutes = Math.max(1, Math.ceil(wordCount / 300));
                     tags={entry.data.tags}
                     category={entry.data.category}
                 />
-                {!entry.data.image && (
+                {!entry.data.cover && (
                     <div class="border-[var(--line-divider)] border-dashed border-b-[1px] mb-5" />
                 )}
             </div>
 
             <!-- 封面图 -->
-            {entry.data.image && (
-                <img
-                    src={entry.data.image}
-                    alt={`${entry.data.title} 封面`}
-                    class="mb-8 rounded-xl w-full max-h-[26rem] object-cover"
+            {entry.data.cover && (
+                <Image
+                    src={entry.data.cover}
+                    alt={entry.data.title}
+                    class="w-full max-h-[30rem] object-cover rounded-xl mb-8"
                 />
             )}
 

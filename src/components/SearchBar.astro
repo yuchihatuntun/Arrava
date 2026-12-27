@@ -1,0 +1,748 @@
+---
+import { Icon } from "astro-icon/components";
+---
+
+<div class="relative flex items-center" id="search-root">
+	<!-- 桌面端搜索输入框 -->
+	<div class="hidden sm:flex items-center relative">
+		<Icon
+			name="material-symbols:search-rounded"
+			class="text-[1.15rem] text-50 absolute left-3 pointer-events-none"
+		/>
+		<input
+			type="search"
+			id="search-input"
+			autocomplete="off"
+			placeholder="搜索标题、标签、关键词..."
+			aria-label="搜索文章"
+			class="h-9 w-40 md:w-52 focus:w-64 pl-9 pr-10 rounded-full bg-black/[0.04] dark:bg-white/[0.08] border border-black/[0.06] dark:border-white/[0.1] text-xs font-medium text-90 placeholder:text-50 focus:outline-none focus:bg-[var(--card-bg)] focus:border-[var(--primary)] transition-all duration-200"
+		/>
+		<kbd
+			class="pointer-events-none absolute right-2.5 px-1.5 py-0.5 rounded bg-black/[0.05] dark:bg-white/[0.1] text-[10px] font-semibold text-50 leading-none"
+		>
+			/
+		</kbd>
+	</div>
+
+	<!-- 手机端图标按钮（点击展开输入框） -->
+	<button
+		type="button"
+		id="search-mobile-btn"
+		aria-label="打开搜索"
+		class="sm:hidden liquid-pill h-10 w-10 rounded-full flex items-center justify-center text-90 hover:text-[var(--primary)] active:scale-90 transition"
+	>
+		<Icon name="material-symbols:search-rounded" class="text-[1.25rem]" />
+	</button>
+
+	<!-- 搜索结果下拉浮层 -->
+	<div
+		id="search-panel"
+		class="hidden fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-[4.8rem] sm:top-[calc(100%+0.75rem)] sm:w-[24rem] max-h-[70vh] rounded-2xl bg-[var(--card-bg)] shadow-2xl border border-black/[0.06] dark:border-white/[0.1] overflow-hidden z-[95] flex flex-col"
+	>
+		<!-- 手机端专用输入栏 -->
+		<div class="sm:hidden p-3 border-b border-dashed border-[var(--line-divider)] flex items-center gap-2">
+			<Icon name="material-symbols:search-rounded" class="text-lg text-50 shrink-0" />
+			<input
+				type="search"
+				id="search-input-mobile"
+				autocomplete="off"
+				placeholder="搜索标题、标签、关键词..."
+				class="flex-1 bg-transparent text-sm text-90 placeholder:text-50 focus:outline-none"
+			/>
+			<button
+				type="button"
+				id="search-mobile-close"
+				class="text-xs text-50 px-2 py-1"
+			>
+				关闭
+			</button>
+		</div>
+
+		<!-- 类型筛选 + AI 模式切换 -->
+		<div class="px-3 pt-2.5 pb-2 border-b border-dashed border-[var(--line-divider)] flex items-center gap-2 shrink-0">
+			<div id="search-kind-tabs" class="flex items-center gap-1 flex-1 min-w-0">
+				<button
+					type="button"
+					data-kind="all"
+					class="search-kind-btn is-active h-6 px-2 rounded-full text-[11px] font-semibold border border-black/[0.08] dark:border-white/[0.12] text-75 hover:text-[var(--primary)] hover:border-[var(--primary)] transition cursor-pointer"
+				>
+					全部
+				</button>
+				<button
+					type="button"
+					data-kind="post"
+					class="search-kind-btn h-6 px-2 rounded-full text-[11px] font-semibold border border-black/[0.08] dark:border-white/[0.12] text-75 hover:text-[var(--primary)] hover:border-[var(--primary)] transition cursor-pointer"
+				>
+					文章
+				</button>
+				<button
+					type="button"
+					data-kind="plan"
+					class="search-kind-btn h-6 px-2 rounded-full text-[11px] font-semibold border border-black/[0.08] dark:border-white/[0.12] text-75 hover:text-[var(--primary)] hover:border-[var(--primary)] transition cursor-pointer"
+				>
+					计划
+				</button>
+				<button
+					type="button"
+					data-kind="note"
+					class="search-kind-btn h-6 px-2 rounded-full text-[11px] font-semibold border border-black/[0.08] dark:border-white/[0.12] text-75 hover:text-[var(--primary)] hover:border-[var(--primary)] transition cursor-pointer"
+				>
+					笔记
+				</button>
+				<button
+					type="button"
+					id="search-ai-toggle"
+					title="切换大模型检索模式（按 Enter 发送）"
+					class="ml-auto shrink-0 px-2.5 h-6 rounded-full text-[11px] font-bold border border-black/[0.08] dark:border-white/[0.12] text-75 hover:text-[var(--primary)] hover:border-[var(--primary)] transition cursor-pointer"
+				>
+					✦ AI
+				</button>
+			</div>
+			<span class="hidden sm:inline text-[11px] text-50 shrink-0">↑↓ 选择 · Enter 打开</span>
+		</div>
+
+		<!-- 结果统计 -->
+		<div class="px-4 py-2 border-b border-dashed border-[var(--line-divider)] text-[11px] text-50 shrink-0">
+			<span id="search-status">输入关键词开始搜索</span>
+		</div>
+
+		<!-- AI 模式总结与提示区 -->
+		<div id="search-ai-box" class="hidden px-3.5 py-2.5 border-b border-dashed border-[var(--line-divider)] bg-[color-mix(in_srgb,var(--page-bg)_60%,transparent)] shrink-0">
+			<div class="flex items-center justify-between gap-2 text-[10px] text-50 mb-1.5">
+				<label class="inline-flex items-center gap-1 cursor-pointer select-none">
+					<input type="checkbox" id="search-ai-include-ledger" class="accent-[var(--primary)]" />
+					<span>发送时附带本地账单摘要</span>
+				</label>
+				<span id="search-ai-hint">按 Enter 发起 AI 检索</span>
+			</div>
+			<div id="search-ai-answer" class="text-xs text-90 leading-relaxed whitespace-pre-wrap hidden"></div>
+		</div>
+
+		<!-- 命中列表 -->
+		<div id="search-results" class="overflow-y-auto p-2 flex flex-col gap-1"></div>
+	</div>
+</div>
+
+<style is:global>
+	#search-results mark.search-hl {
+		background: color-mix(in srgb, var(--primary) 22%, transparent);
+		color: var(--primary);
+		border-radius: 3px;
+		padding: 0 2px;
+		font-weight: 700;
+	}
+	#search-results .search-item.is-selected {
+		background: var(--btn-regular-bg);
+	}
+	#search-kind-tabs .search-kind-btn.is-active {
+		color: var(--primary);
+		border-color: var(--primary);
+		background: var(--btn-regular-bg);
+	}
+	#search-ai-toggle.is-active {
+		background: var(--primary);
+		border-color: var(--primary);
+		color: #fff;
+	}
+	#search-ai-answer.is-typing::after {
+		content: "";
+		display: inline-block;
+		width: 2px;
+		height: 0.9em;
+		margin-left: 2px;
+		vertical-align: -0.1em;
+		background: var(--primary);
+		animation: searchAiBlink 0.8s steps(2) infinite;
+	}
+	@keyframes searchAiBlink {
+		0%, 100% { opacity: 1; }
+		50% { opacity: 0; }
+	}
+</style>
+
+<script>
+	import {
+		fetchRemoteCSV,
+		formatMoney,
+		loadLocalEntries,
+	} from "../lib/ledger-store";
+
+	interface SearchDoc {
+		kind: string;
+		title: string;
+		url: string;
+		description: string;
+		category: string;
+		tags: string[];
+		date: string;
+		content: string;
+		meta?: string;
+	}
+
+	const KIND_META: Record<string, { label: string; cls: string }> = {
+		post: {
+			label: "文章",
+			cls: "bg-[color-mix(in_srgb,var(--primary)_14%,transparent)] text-[var(--primary)]",
+		},
+		plan: {
+			label: "计划",
+			cls: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
+		},
+		note: {
+			label: "笔记",
+			cls: "bg-rose-500/15 text-rose-600 dark:text-rose-400",
+		},
+		ledger: {
+			label: "账单",
+			cls: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+		},
+	};
+
+	const root = document.getElementById("search-root");
+	const inputDesktop = document.getElementById("search-input") as HTMLInputElement | null;
+	const inputMobile = document.getElementById("search-input-mobile") as HTMLInputElement | null;
+	const mobileBtn = document.getElementById("search-mobile-btn");
+	const mobileClose = document.getElementById("search-mobile-close");
+	const panel = document.getElementById("search-panel");
+	const statusEl = document.getElementById("search-status");
+	const resultsEl = document.getElementById("search-results");
+	const kindBtns = document.querySelectorAll<HTMLButtonElement>(".search-kind-btn");
+	const aiToggleBtn = document.getElementById("search-ai-toggle") as HTMLButtonElement | null;
+	const aiBox = document.getElementById("search-ai-box");
+	const aiAnswerEl = document.getElementById("search-ai-answer");
+	const aiIncludeLedgerEl = document.getElementById("search-ai-include-ledger") as HTMLInputElement | null;
+
+	let indexCache: SearchDoc[] | null = null;
+	let activeIndex = -1;
+	let currentMatches: SearchDoc[] = [];
+	let activeKind = "all";
+	const AI_PIN_STORAGE_KEY = "arrava-ai-pin";
+	let aiMode = false;
+	let typeTimer: number | undefined;
+
+	function escapeHtml(str: string): string {
+		return String(str)
+			.replace(/&/g, "&amp;")
+			.replace(/</g, "&lt;")
+			.replace(/>/g, "&gt;")
+			.replace(/"/g, "&quot;");
+	}
+
+	function escapeRegExp(str: string): string {
+		return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	}
+
+	function highlight(text: string, query: string): string {
+		const safe = escapeHtml(text);
+		if (!query) return safe;
+		const terms = query
+			.split(/\s+/)
+			.filter(Boolean)
+			.map((t) => escapeRegExp(t.replace(/^#/, "")));
+		if (terms.length === 0) return safe;
+		const re = new RegExp(`(${terms.join("|")})`, "gi");
+		return safe.replace(re, '<mark class="search-hl">$1</mark>');
+	}
+
+	function makeSnippet(doc: SearchDoc, term: string): string {
+		const source = doc.description || doc.content || "";
+		if (!source) return "";
+		const cleanTerm = term.replace(/^#/, "").toLowerCase();
+		const idx = doc.content.toLowerCase().indexOf(cleanTerm);
+		if (cleanTerm && idx >= 0) {
+			const start = Math.max(0, idx - 24);
+			const end = Math.min(doc.content.length, idx + cleanTerm.length + 56);
+			return `${start > 0 ? "…" : ""}${doc.content.slice(start, end)}${end < doc.content.length ? "…" : ""}`;
+		}
+		return source.length > 72 ? `${source.slice(0, 72)}…` : source;
+	}
+
+	function kindMetaOf(kind?: string) {
+		return KIND_META[kind || "post"] || KIND_META.post;
+	}
+
+	async function ensureStaticIndex(): Promise<SearchDoc[]> {
+		if (indexCache) return indexCache;
+		try {
+			const res = await fetch("/search.json");
+			if (!res.ok) throw new Error(`HTTP ${res.status}`);
+			const raw = (await res.json()) as Partial<SearchDoc>[];
+			indexCache = raw.map((d) => ({
+				kind: d.kind || "post",
+				title: d.title || "",
+				url: d.url || "",
+				description: d.description || "",
+				category: d.category || "",
+				tags: Array.isArray(d.tags) ? d.tags : [],
+				date: d.date || "",
+				content: d.content || "",
+				meta: d.meta,
+			}));
+		} catch {
+			indexCache = [];
+		}
+		return indexCache;
+	}
+
+	// 本地账单：优先读取浏览器中已保存的账目，没有则回退到随站点的 CSV
+	async function readLocalLedgerDocs(): Promise<SearchDoc[]> {
+		let entries = loadLocalEntries();
+		if (!entries || entries.length === 0) {
+			try {
+				entries = await fetchRemoteCSV();
+			} catch {
+				entries = [];
+			}
+		}
+		return (entries || []).map((e) => {
+			const typeLabel =
+				e.type === "income" ? "收入" : e.type === "subscription" ? "订阅" : "支出";
+			const meta = `${typeLabel} ${formatMoney(e.amount)}`;
+			return {
+				kind: "ledger",
+				title: e.title || "未命名账单",
+				url: `/ledger/?date=${encodeURIComponent(e.date)}`,
+				description: [e.category, e.account, e.note].filter(Boolean).join(" · "),
+				category: e.category || "账单",
+				tags: [typeLabel, e.category].filter(Boolean),
+				date: e.date || "",
+				content: [e.title, e.category, e.account, e.note, meta, e.date]
+					.filter(Boolean)
+					.join(" "),
+				meta,
+			};
+		});
+	}
+
+	function openPanel() {
+		panel?.classList.remove("hidden");
+	}
+
+	function closePanel() {
+		panel?.classList.add("hidden");
+		activeIndex = -1;
+	}
+
+	function updateSelection() {
+		resultsEl?.querySelectorAll<HTMLElement>(".search-item").forEach((el, idx) => {
+			const active = idx === activeIndex;
+			el.classList.toggle("is-selected", active);
+			if (active) el.scrollIntoView({ block: "nearest" });
+		});
+	}
+
+	function renderItems(docs: SearchDoc[], query: string) {
+		if (!resultsEl) return;
+		const firstTerm = query.toLowerCase().split(/\s+/).filter(Boolean)[0] || "";
+		resultsEl.innerHTML = docs
+			.map((doc, idx) => {
+				const snippet = makeSnippet(doc, firstTerm);
+				const km = kindMetaOf(doc.kind);
+				const tagBadges = doc.tags
+					.slice(0, 3)
+					.map(
+						(tag) =>
+							`<span class="px-1.5 py-0.5 rounded bg-[var(--page-bg)] text-[10px] text-50">#${highlight(tag, query)}</span>`,
+					)
+					.join("");
+
+				return `
+					<a
+						href="${escapeHtml(doc.url)}"
+						class="search-item ${idx === 0 ? "is-selected" : ""} block p-2.5 rounded-xl hover:bg-[var(--btn-regular-bg)] transition"
+					>
+						<div class="flex items-center justify-between gap-2">
+							<div class="flex items-center gap-1.5 min-w-0">
+								<span class="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${km.cls}">${km.label}</span>
+								<span class="text-xs font-bold text-90 truncate">${highlight(doc.title, query)}</span>
+							</div>
+							<span class="text-[10px] text-50 shrink-0 tabular-nums">${escapeHtml(doc.meta || doc.date)}</span>
+						</div>
+						${snippet ? `<div class="text-[11px] text-50 mt-1 line-clamp-2 leading-relaxed">${highlight(snippet, query)}</div>` : ""}
+						${
+							doc.category || tagBadges
+								? `<div class="flex flex-wrap items-center gap-1 mt-1.5">
+									${doc.category ? `<span class="px-1.5 py-0.5 rounded bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] text-[10px] font-semibold text-[var(--primary)]">${highlight(doc.category, query)}</span>` : ""}
+									${tagBadges}
+								</div>`
+								: ""
+						}
+					</a>
+				`;
+			})
+			.join("");
+	}
+
+	async function runSearch(rawQuery: string) {
+		if (!resultsEl || !statusEl) return;
+		const query = rawQuery.trim();
+		openPanel();
+
+		const allDocs = await ensureStaticIndex();
+		const docs =
+			activeKind === "all"
+				? allDocs
+				: allDocs.filter((d) => (d.kind || "post") === activeKind);
+		if (!query) {
+			const recent = docs.slice(0, 5);
+			currentMatches = recent;
+			activeIndex = -1;
+			statusEl.textContent =
+				docs.length > 0
+					? `共索引 ${docs.length} 条内容 · 最近更新`
+					: activeKind === "all"
+						? "暂无可搜索文章"
+						: "该类型下暂无内容";
+			resultsEl.innerHTML = recent
+				.map(
+					(doc) => `
+					<a href="${escapeHtml(doc.url)}" class="search-item block p-2.5 rounded-xl hover:bg-[var(--btn-regular-bg)] transition">
+						<div class="text-xs font-bold text-90 truncate">${escapeHtml(doc.title)}</div>
+						<div class="text-[11px] text-50 mt-0.5 truncate">${escapeHtml(doc.date)}${doc.category ? ` · ${escapeHtml(doc.category)}` : ""}</div>
+					</a>
+				`,
+				)
+				.join("");
+			return;
+		}
+
+		// 支持空格分词（AND 匹配），以及 #tag 形式搜标签
+		const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+
+		const scored = docs
+			.map((doc) => {
+				const titleL = doc.title.toLowerCase();
+				const descL = doc.description.toLowerCase();
+				const catL = doc.category.toLowerCase();
+				const tagsL = doc.tags.map((t) => t.toLowerCase());
+				const contentL = doc.content.toLowerCase();
+
+				let score = 0;
+				for (const t of terms) {
+					const isTagOnly = t.startsWith("#");
+					const kw = isTagOnly ? t.slice(1) : t;
+					if (!kw) continue;
+
+					let hit = false;
+					if (tagsL.some((tag) => tag.includes(kw))) {
+						score += 12;
+						hit = true;
+					}
+					if (!isTagOnly) {
+						if (titleL.includes(kw)) {
+							score += 15;
+							hit = true;
+						}
+						if (catL.includes(kw)) {
+							score += 8;
+							hit = true;
+						}
+						if (descL.includes(kw)) {
+							score += 6;
+							hit = true;
+						}
+						if (contentL.includes(kw)) {
+							score += 3;
+							hit = true;
+						}
+					}
+					if (!hit) return null;
+				}
+				return { doc, score };
+			})
+			.filter((x): x is { doc: SearchDoc; score: number } => x !== null)
+			.sort((a, b) => b.score - a.score)
+			.slice(0, 12);
+
+		currentMatches = scored.map((s) => s.doc);
+		activeIndex = currentMatches.length > 0 ? 0 : -1;
+		statusEl.textContent =
+			currentMatches.length > 0 ? `找到 ${currentMatches.length} 条相关内容` : "没有找到匹配内容";
+
+		if (currentMatches.length === 0) {
+			resultsEl.innerHTML = `<div class="py-8 text-center text-xs text-50">换个关键词或标签试试吧</div>`;
+			return;
+		}
+
+		renderItems(currentMatches, query);
+	}
+
+	function bindInput(input: HTMLInputElement | null) {
+		if (!input) return;
+		input.addEventListener("focus", () => {
+			if (aiMode) {
+				openPanel();
+				return;
+			}
+			runSearch(input.value);
+		});
+		input.addEventListener("input", () => {
+			// AI 模式下打字不自动请求，等按 Enter 触发
+			if (!aiMode) runSearch(input.value);
+		});
+		input.addEventListener("keydown", (e) => {
+			if (aiMode && e.key === "Enter") {
+				e.preventDefault();
+				runAiSearch(input.value);
+				return;
+			}
+			if (e.key === "ArrowDown" && currentMatches.length > 0) {
+				e.preventDefault();
+				activeIndex = (activeIndex + 1) % currentMatches.length;
+				updateSelection();
+			} else if (e.key === "ArrowUp" && currentMatches.length > 0) {
+				e.preventDefault();
+				activeIndex = (activeIndex - 1 + currentMatches.length) % currentMatches.length;
+				updateSelection();
+			} else if (e.key === "Enter" && activeIndex >= 0 && currentMatches[activeIndex]) {
+				e.preventDefault();
+				window.location.href = currentMatches[activeIndex].url;
+			} else if (e.key === "Escape") {
+				closePanel();
+				input.blur();
+			}
+		});
+	}
+
+	bindInput(inputDesktop);
+	bindInput(inputMobile);
+
+	function typeAiText(text: string) {
+		if (!aiAnswerEl) return;
+		window.clearTimeout(typeTimer);
+		aiAnswerEl.classList.remove("hidden");
+		aiAnswerEl.classList.add("is-typing");
+		aiAnswerEl.textContent = "";
+
+		let i = 0;
+		const tick = () => {
+			if (!aiAnswerEl) return;
+			aiAnswerEl.textContent += text.slice(i, i + 2);
+			i += 2;
+			if (i < text.length) {
+				typeTimer = window.setTimeout(tick, 24);
+			} else {
+				aiAnswerEl.classList.remove("is-typing");
+			}
+		};
+		tick();
+	}
+
+	function setAiMode(next: boolean) {
+		aiMode = next;
+		aiToggleBtn?.classList.toggle("is-active", aiMode);
+		aiBox?.classList.toggle("hidden", !aiMode);
+		if (statusEl) {
+			statusEl.textContent = aiMode
+				? "AI 模式已开启 · 输入后按 Enter"
+				: "输入关键词开始搜索";
+		}
+		if (!aiMode) {
+			window.clearTimeout(typeTimer);
+			aiAnswerEl?.classList.add("hidden");
+		}
+	}
+
+	function focusSearchInput() {
+		openPanel();
+		const target =
+			inputDesktop && inputDesktop.offsetParent !== null
+				? inputDesktop
+				: inputMobile;
+		target?.focus();
+		if (!aiMode) runSearch(target?.value || "");
+	}
+
+	aiToggleBtn?.addEventListener("click", (e) => {
+		e.stopPropagation();
+		setAiMode(!aiMode);
+		focusSearchInput();
+	});
+
+	async function runAiSearch(rawQuery: string) {
+		if (!resultsEl || !statusEl) return;
+		const query = rawQuery.trim();
+		if (!query) {
+			statusEl.textContent = "请输入想问的问题或关键词";
+			return;
+		}
+
+		openPanel();
+		statusEl.textContent = "正在检索本地内容并请求 AI…";
+		if (aiAnswerEl) {
+			aiAnswerEl.classList.remove("hidden");
+			aiAnswerEl.classList.add("is-typing");
+			aiAnswerEl.textContent = "正在翻看你的博客、笔记与计划…";
+		}
+
+		// 1. 准备本地粗筛候选（默认不包含 localStorage 账单，除非用户勾选）
+		const staticDocs = await ensureStaticIndex();
+		const includeLedger = Boolean(aiIncludeLedgerEl?.checked);
+		const pool = includeLedger
+			? [...staticDocs, ...(await readLocalLedgerDocs())]
+			: staticDocs;
+		const scoped =
+			activeKind === "all"
+				? pool
+				: pool.filter((d) => d.kind === activeKind);
+
+		const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+		const ranked = scoped
+			.map((doc) => {
+				const hay = `${doc.title} ${doc.category} ${doc.tags.join(" ")} ${doc.description} ${doc.content}`.toLowerCase();
+				let score = 0;
+				for (const t of terms) {
+					if (doc.title.toLowerCase().includes(t)) score += 10;
+					if (doc.tags.some((tag) => tag.toLowerCase().includes(t))) score += 8;
+					if (hay.includes(t)) score += 2;
+				}
+				return { doc, score };
+			})
+			.sort((a, b) => b.score - a.score)
+			.slice(0, 6)
+			.map((x) => x.doc);
+
+		const idMap = new Map<string, SearchDoc>();
+		const candidates = ranked.map((doc, idx) => {
+			const id = `d${idx}`;
+			idMap.set(id, doc);
+			const km = kindMetaOf(doc.kind);
+			return {
+				id,
+				kind: km.label,
+				title: doc.title,
+				date: doc.date,
+				category: doc.category,
+				snippet: (doc.description || doc.content || "").slice(0, 120),
+			};
+		});
+
+		// 2. 调 Vercel 代理接口
+		const headers: Record<string, string> = { "Content-Type": "application/json" };
+		const savedPin = localStorage.getItem(AI_PIN_STORAGE_KEY);
+		if (savedPin) headers["x-ai-pin"] = savedPin;
+
+		try {
+			const res = await fetch("/api/ai-search", {
+				method: "POST",
+				headers,
+				body: JSON.stringify({ query, candidates }),
+			});
+
+			// 如果后台开了口令且未验证，弹窗输一次并缓存在浏览器
+			if (res.status === 401) {
+				const pin = window.prompt("请输入 AI 检索访问口令：");
+				if (pin) {
+					localStorage.setItem(AI_PIN_STORAGE_KEY, pin.trim());
+					return runAiSearch(query);
+				}
+				statusEl.textContent = "已取消口令验证";
+				aiAnswerEl?.classList.remove("is-typing");
+				return;
+			}
+
+			const data = await res.json();
+			if (!res.ok) {
+				throw new Error(data?.error || `HTTP ${res.status}`);
+			}
+
+			typeAiText(data.answer || "已为你找到以下相关内容：");
+
+			// 3. 用真实 idMap 还原可点击跳转卡片（杜绝模型编造 URL）
+			const pickedDocs: { doc: SearchDoc; reason: string }[] = Array.isArray(data.picks)
+				? data.picks
+						.map((p: { id: string; reason?: string }) => {
+							const doc = idMap.get(p.id);
+							return doc ? { doc, reason: p.reason || "" } : null;
+						})
+						.filter(
+							(x: any): x is { doc: SearchDoc; reason: string } => x !== null,
+						)
+				: [];
+
+			const finalList =
+				pickedDocs.length > 0
+					? pickedDocs
+					: ranked.slice(0, 3).map((doc) => ({ doc, reason: "" }));
+
+			currentMatches = finalList.map((x) => x.doc);
+			activeIndex = currentMatches.length > 0 ? 0 : -1;
+			statusEl.textContent = `AI 推荐 · ${finalList.length} 条可跳转内容`;
+
+			resultsEl.innerHTML = finalList
+				.map(({ doc, reason }, idx) => {
+					const km = kindMetaOf(doc.kind);
+					return `
+					<a
+						href="${escapeHtml(doc.url)}"
+						class="search-item ${idx === 0 ? "is-selected" : ""} block p-2.5 rounded-xl hover:bg-[var(--btn-regular-bg)] transition"
+					>
+						<div class="flex items-center justify-between gap-2">
+							<div class="flex items-center gap-1.5 min-w-0">
+								<span class="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${km.cls}">${km.label}</span>
+								<span class="text-xs font-bold text-90 truncate">${escapeHtml(doc.title)}</span>
+							</div>
+							<span class="text-[10px] text-50 shrink-0 tabular-nums">${escapeHtml(doc.meta || doc.date)}</span>
+						</div>
+						${reason ? `<div class="text-[11px] text-[var(--primary)] mt-1 line-clamp-2">${escapeHtml(reason)}</div>` : ""}
+					</a>
+				`;
+				})
+				.join("");
+		} catch (err: any) {
+			statusEl.textContent = "AI 检索失败，已回退本地结果";
+			typeAiText(
+				`暂时无法连接 AI 接口（${err?.message || "网络异常"}）。如果你在本地跑 npm run dev，请使用 vercel dev 启动或部署到 Vercel 后测试。`,
+			);
+			currentMatches = ranked.slice(0, 4);
+			activeIndex = currentMatches.length > 0 ? 0 : -1;
+			renderItems(currentMatches, query);
+		}
+	}
+
+	// 类型筛选标签
+	kindBtns.forEach((b) => {
+		b.addEventListener("click", () => {
+			activeKind = b.dataset.kind || "all";
+			kindBtns.forEach((x) => x.classList.toggle("is-active", x === b));
+			if (aiMode) {
+				openPanel();
+				if (statusEl) statusEl.textContent = "AI 模式已开启 · 输入后按 Enter";
+				return;
+			}
+			const val = inputDesktop?.value || inputMobile?.value || "";
+			runSearch(val);
+		});
+	});
+
+	// 手机端开关
+	mobileBtn?.addEventListener("click", (e) => {
+		e.stopPropagation();
+		openPanel();
+		inputMobile?.focus();
+		if (!aiMode) runSearch(inputMobile?.value || "");
+	});
+	mobileClose?.addEventListener("click", closePanel);
+
+	// 点击空白关闭
+	document.addEventListener("click", (e) => {
+		if (root && !root.contains(e.target as Node)) closePanel();
+	});
+
+	// 全局快捷键：/ 或 Ctrl/Cmd + K 聚焦搜索框
+	document.addEventListener("keydown", (e) => {
+		const target = e.target as HTMLElement | null;
+		const typing =
+			target?.tagName === "INPUT" ||
+			target?.tagName === "TEXTAREA" ||
+			target?.isContentEditable;
+
+		if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+			e.preventDefault();
+			focusSearchInput();
+		} else if (e.key === "/" && !typing) {
+			e.preventDefault();
+			focusSearchInput();
+		}
+	});
+</script>

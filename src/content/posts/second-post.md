@@ -2,6 +2,7 @@
 title: Arrava Markdown 排版与语法测试
 published: 2026-12-25
 description: 一篇用来验证 Arrava 全套 Remark / Rehype 插件渲染效果的综合测试文章。
+cover: ../../assets/images/cover-01.png
 tags: [Markdown, Astro, LaTeX, 测试]
 category: 建站记录
 draft: false

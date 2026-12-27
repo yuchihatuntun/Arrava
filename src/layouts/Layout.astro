@@ -54,6 +54,20 @@ const siteLang = lang.replace("_", "-");
 
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
+        <!-- 在样式表加载前恢复保存的色相与节日主题，避免刷新时闪回默认配色 -->
+        <script is:inline>
+            (() => {
+                const savedHue = localStorage.getItem("arrava-hue");
+                const savedFestival = localStorage.getItem("arrava-festival");
+                if (savedHue) {
+                    document.documentElement.style.setProperty("--hue", savedHue);
+                }
+                if (savedFestival) {
+                    document.documentElement.dataset.festival = savedFestival;
+                }
+            })();
+        </script>
+
         <GlobalStyles />
 
         <!-- 在页面渲染前读取明暗模式与主题色相，避免刷新闪烁 -->
@@ -80,7 +94,10 @@ const siteLang = lang.replace("_", "-");
                 document.documentElement.classList.remove("dark");
             }
 
-            const hue = localStorage.getItem("hue") || configHue;
+            const hue =
+                localStorage.getItem("arrava-hue") ||
+                localStorage.getItem("hue") ||
+                configHue;
             document.documentElement.style.setProperty("--hue", String(hue));
         </script>
 

@@ -2034,15 +2034,24 @@ import Layout from "../layouts/Layout.astro";
         const local = loadLocalEntries();
         if (local && local.length > 0) {
             entries = local;
-            render();
-            return;
+        } else {
+            try {
+                entries = await fetchRemoteCSV(DEFAULT_CSV_URL);
+                saveLocalEntries(entries);
+            } catch {
+                entries = [];
+            }
         }
-        try {
-            entries = await fetchRemoteCSV(DEFAULT_CSV_URL);
-            saveLocalEntries(entries);
-        } catch {
-            entries = [];
+
+        // 支持从搜索结果带上 ?date=YYYY-MM-DD 参数直接定位到对应日期
+        const targetDate = new URLSearchParams(location.search).get("date");
+        if (targetDate && /^\d{4}-\d{2}-\d{2}$/.test(targetDate)) {
+            selectedDate = targetDate;
+            const sd = parseDateLocal(targetDate);
+            calYear = sd.getFullYear();
+            calMonth = sd.getMonth();
         }
+
         render();
     }
 

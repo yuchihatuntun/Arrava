@@ -1,0 +1,172 @@
+---
+import { Icon } from "astro-icon/components";
+
+// 默认色相（与你当前 config.ts 的 hue 保持一致）
+const DEFAULT_HUE = 195;
+
+const presets = [
+	{ key: "default", name: "默认青", hue: 195, dot: "oklch(0.7 0.13 195)" },
+	{ key: "cny", name: "新春红", hue: 18, dot: "oklch(0.62 0.19 18)" },
+	{ key: "xmas", name: "圣诞松", hue: 152, dot: "oklch(0.6 0.14 152)" },
+	{ key: "midautumn", name: "中秋金", hue: 72, dot: "oklch(0.72 0.15 72)" },
+	{ key: "sakura", name: "樱花粉", hue: 348, dot: "oklch(0.72 0.14 348)" },
+	{ key: "halloween", name: "万圣橙", hue: 42, dot: "oklch(0.68 0.17 42)" },
+];
+---
+
+<div class="relative flex items-center" id="theme-palette-root">
+	<!-- 调色板图标按钮（复用你顶栏的 liquid-pill 悬停） -->
+	<button
+		type="button"
+		id="theme-palette-btn"
+		aria-label="切换主题配色"
+		aria-expanded="false"
+		class="liquid-pill h-10 w-10 rounded-full flex items-center justify-center text-90 hover:text-[var(--primary)] active:scale-90 transition cursor-pointer"
+	>
+		<Icon name="material-symbols:palette-outline" class="text-[1.25rem]" />
+	</button>
+
+	<!-- 下拉浮层卡片 -->
+	<div
+		id="theme-palette-panel"
+		data-default-hue={DEFAULT_HUE}
+		class="hidden absolute right-0 top-[calc(100%+0.75rem)] w-[18.5rem] rounded-2xl p-4 bg-[var(--card-bg)] shadow-2xl border border-black/[0.06] dark:border-white/[0.1] z-[90]"
+	>
+		<!-- 顶部标题 + 当前色相数值徽标 -->
+		<div class="flex items-center justify-between mb-3">
+			<div class="flex items-center gap-2">
+				<span class="w-1 h-4 rounded-full bg-[var(--primary)]"></span>
+				<span class="text-base font-bold text-90">Theme Color</span>
+			</div>
+
+			<div class="flex items-center gap-1.5">
+				<button
+					type="button"
+					id="theme-hue-reset"
+					title="恢复默认色相"
+					class="w-7 h-7 rounded-lg flex items-center justify-center text-50 hover:text-[var(--primary)] hover:bg-[var(--btn-regular-bg)] transition"
+				>
+					<Icon name="material-symbols:refresh-rounded" class="text-base" />
+				</button>
+				<span
+					id="theme-hue-value"
+					class="min-w-[2.75rem] h-7 px-2 rounded-lg bg-[var(--btn-regular-bg)] text-[var(--primary)] text-xs font-bold flex items-center justify-center tabular-nums"
+				>
+					{DEFAULT_HUE}
+				</span>
+			</div>
+		</div>
+
+		<!-- 彩虹色相滑块 -->
+		<input
+			type="range"
+			id="theme-hue-slider"
+			min="0"
+			max="360"
+			step="1"
+			value={DEFAULT_HUE}
+			aria-label="选择主题色相"
+			class="hue-slider"
+		/>
+
+		<!-- 节日配色预设 -->
+		<div class="mt-4 pt-3 border-t border-dashed border-[var(--line-divider)]">
+			<div class="text-[11px] font-semibold text-50 mb-2">节日与氛围预设</div>
+			<div class="grid grid-cols-3 gap-1.5">
+				{presets.map((p) => (
+					<button
+						type="button"
+						data-preset-key={p.key}
+						data-preset-hue={p.hue}
+						class="theme-preset-btn h-8 px-2 rounded-lg border border-black/[0.06] dark:border-white/[0.08] bg-[var(--page-bg)] hover:border-[var(--primary)] text-xs font-semibold text-75 hover:text-90 flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
+					>
+						<span class="w-2.5 h-2.5 rounded-full shrink-0" style={`background:${p.dot};`}></span>
+						<span class="truncate">{p.name}</span>
+					</button>
+				))}
+			</div>
+		</div>
+	</div>
+</div>
+
+<script>
+	const HUE_KEY = "arrava-hue";
+	const FESTIVAL_KEY = "arrava-festival";
+
+	const root = document.getElementById("theme-palette-root");
+	const btn = document.getElementById("theme-palette-btn");
+	const panel = document.getElementById("theme-palette-panel");
+	const slider = document.getElementById("theme-hue-slider") as HTMLInputElement | null;
+	const valueEl = document.getElementById("theme-hue-value");
+	const resetBtn = document.getElementById("theme-hue-reset");
+	const presetBtns = document.querySelectorAll<HTMLButtonElement>(".theme-preset-btn");
+
+	const defaultHue = Number(panel?.dataset.defaultHue || 195);
+
+	function applyTheme(hue: number, festivalKey = "") {
+		const h = Math.max(0, Math.min(360, Math.round(hue)));
+		document.documentElement.style.setProperty("--hue", String(h));
+		if (slider) slider.value = String(h);
+		if (valueEl) valueEl.textContent = String(h);
+		localStorage.setItem(HUE_KEY, String(h));
+
+		if (festivalKey && festivalKey !== "default") {
+			document.documentElement.dataset.festival = festivalKey;
+			localStorage.setItem(FESTIVAL_KEY, festivalKey);
+		} else {
+			delete document.documentElement.dataset.festival;
+			localStorage.removeItem(FESTIVAL_KEY);
+		}
+
+		presetBtns.forEach((p) => {
+			const active = (p.dataset.presetKey || "") === (festivalKey || (h === defaultHue ? "default" : ""));
+			p.classList.toggle("border-[var(--primary)]", active);
+			p.classList.toggle("text-[var(--primary)]", active);
+		});
+	}
+
+	// 初始化同步滑块与数值
+	const initHue = Number(localStorage.getItem(HUE_KEY) || defaultHue);
+	const initFestival = localStorage.getItem(FESTIVAL_KEY) || "";
+	applyTheme(Number.isNaN(initHue) ? defaultHue : initHue, initFestival);
+
+	// 开关浮层
+	btn?.addEventListener("click", (e) => {
+		e.stopPropagation();
+		const isHidden = panel?.classList.toggle("hidden");
+		btn.setAttribute("aria-expanded", String(!isHidden));
+	});
+
+	// 点击页面空白或按 Esc 关闭
+	document.addEventListener("click", (e) => {
+		if (root && !root.contains(e.target as Node)) {
+			panel?.classList.add("hidden");
+			btn?.setAttribute("aria-expanded", "false");
+		}
+	});
+	document.addEventListener("keydown", (e) => {
+		if (e.key === "Escape") {
+			panel?.classList.add("hidden");
+			btn?.setAttribute("aria-expanded", "false");
+		}
+	});
+
+	// 拖动彩虹滑块：自由色相，清除节日底色
+	slider?.addEventListener("input", () => {
+		applyTheme(Number(slider.value), "");
+	});
+
+	// 点击节日预设
+	presetBtns.forEach((p) => {
+		p.addEventListener("click", () => {
+			const key = p.dataset.presetKey || "default";
+			const hue = Number(p.dataset.presetHue || defaultHue);
+			applyTheme(hue, key);
+		});
+	});
+
+	// 重置为默认色相
+	resetBtn?.addEventListener("click", () => {
+		applyTheme(defaultHue, "default");
+	});
+</script>

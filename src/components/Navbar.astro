@@ -1,5 +1,7 @@
 ---
 import { Icon } from "astro-icon/components";
+import SearchBar from "./SearchBar.astro";
+import ThemePalette from "./ThemePalette.astro";
 import { navBarConfig, siteConfig } from "../config";
 import { LinkPresets } from "../constants/link-presets";
 import { LinkPreset, type NavBarLink } from "../types/config";
@@ -61,8 +63,10 @@ const links: NavBarLink[] = navBarConfig.links.map(
             ))}
         </div>
 
-        <!-- 右侧：明暗模式切换按钮 -->
-        <div class="flex items-center">
+        <!-- 右侧：搜索 + 调色板 + 明暗模式切换按钮 -->
+        <div class="flex items-center gap-2">
+            <SearchBar />
+            <ThemePalette />
             <button
                 aria-label="切换明暗模式"
                 id="scheme-switch"
