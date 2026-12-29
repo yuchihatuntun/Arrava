@@ -1,0 +1,264 @@
+{
+    "breadcrumb": "PLANNING / SCHEDULE",
+    "title": "近期计划看板",
+    "loadTitle": "每周投入负荷",
+    "loadSubtitle": "根据当前窗口与筛选条件下的任务重叠天数自动分摊计算",
+    "weeklyCapacityHours": 20,
+    "defaultSpanWeeks": 6,
+    "filters": [
+        {
+            "key": "all",
+            "label": "全部"
+        },
+        {
+            "key": "blog",
+            "label": "博客开发"
+        },
+        {
+            "key": "study",
+            "label": "阅读与写作"
+        },
+        {
+            "key": "project",
+            "label": "技术实践"
+        }
+    ],
+    "tracks": [
+        {
+            "name": "Arrava Development",
+            "subtitle": "Astro · Tailwind CSS",
+            "category": "blog",
+            "tasks": []
+        },
+        {
+            "name": "Tex-Vault Development",
+            "subtitle": "LaTeX · Local Notebook",
+            "category": "study",
+            "tasks": []
+        },
+        {
+            "name": "Hybrid-NeuroSLAM 算法实现",
+            "subtitle": "Undergraduate Thesis · WiLS · Session 01",
+            "category": "project",
+            "tasks": [
+                {
+                    "title": "VIO 前端实现",
+                    "meta": "下周一（1 月 4 日）前完成",
+                    "description": "在 AutoDL 服务器里单独跑通项目中的 VINS-Fusion 部分，输入 KITTI 图像序列，输出连续的位姿/速度估计",
+                    "status": "scheduled",
+                    "startDate": "2026-12-29",
+                    "endDate": "2027-01-04",
+                    "hours": 8,
+                    "priority": "high",
+                    "tags": [
+                        "毕业设计",
+                        "前端数据"
+                    ],
+                    "checklist": [
+                        {
+                            "text": "本地准备启动脚本与配置（关掉 loop_fusion 与 RViz，适配 KITTI 00/05 内参）",
+                            "done": false
+                        },
+                        {
+                            "text": "租用 AutoDL（优先 Ubuntu 20.04 无卡模式），核对 /root/autodl-pub/KITTI 下的图像、calib、times 和 poses 是否齐全",
+                            "done": false
+                        },
+                        {
+                            "text": "安装 ROS Noetic 基础包及 Ceres/Eigen/OpenCV 依赖，独立编译 VINS-Fusion",
+                            "done": false
+                        },
+                        {
+                            "text": "运行 KITTI00 与 KITTI05（纯双目），导出 vins_odom_00.txt、vins_odom_05.txt",
+                            "done": false
+                        },
+                        {
+                            "text": "（可选）顺手跑一遍 Python 版视觉记忆脚本，导出 visual_events_00.txt 与 visual_events_05.txt",
+                            "done": false
+                        },
+                        {
+                            "text": "打包下载上述轻量化 .txt 及对应 GT 文件到本地，校验时间戳与行数后立即关机释放实例",
+                            "done": false
+                        }
+                    ],
+                    "id": "t1"
+                },
+                {
+                    "title": "后端 Python 重写与联调",
+                    "meta": "1 月 4 日前出初步复现结果",
+                    "description": "用 python 重写 Hybrid-NeuroSLAM 的核心后端算法",
+                    "status": "doing",
+                    "startDate": "2026-12-29",
+                    "endDate": "2027-01-03",
+                    "hours": 12,
+                    "priority": "high",
+                    "tags": [
+                        "毕业设计",
+                        "后端实现"
+                    ],
+                    "checklist": [
+                        {
+                            "text": "用 NumPy 实现 BayesCells（高斯位置 + von Mises 朝向、互抑制、全局抑制、视觉注入）",
+                            "done": false
+                        },
+                        {
+                            "text": "实现 ExperienceMap（节点/边管理、回环连接与 ~20 轮图松弛）",
+                            "done": false
+                        },
+                        {
+                            "text": "用 opencv-python 实现 VisualMemory，支持导出轻量级 visual_events.txt",
+                            "done": false
+                        },
+                        {
+                            "text": "本地用模拟漂移轨迹跑通“后端 → 输出 trajectory_tum.txt → evo 评测”闭环",
+                            "done": false
+                        },
+                        {
+                            "text": "导入 AutoDL 导出的真实 vins_odom 与 visual_events 数据（KITTI05 / KITTI00）",
+                            "done": false
+                        },
+                        {
+                            "text": "微调超参数，产出纯前端 vs 类脑后端的轨迹对比图与 ATE RMSE 数据",
+                            "done": false
+                        }
+                    ],
+                    "id": "t2"
+                },
+                {
+                    "title": "工程仓库搭建与 AutoDL 脚本准备",
+                    "meta": "开机前本地完成",
+                    "description": "在本地建好 Git 仓库托管 Python 代码与配置文件，提前写好 AutoDL 一键启动脚本和 KITTI 00/05 的无界面 VINS-Fusion 配置，确保租用服务器时直接拉代码跑批处理，避免浪费按小时计费的算力。",
+                    "status": "scheduled",
+                    "startDate": "2026-12-29",
+                    "endDate": "2027-01-03",
+                    "hours": 2,
+                    "priority": "high",
+                    "tags": [
+                        "毕业设计",
+                        "环境配置"
+                    ],
+                    "checklist": [
+                        {
+                            "text": "初始化 Git 私有仓库（区分 backend/、scripts/、config/、results/ 目录）",
+                            "done": false
+                        },
+                        {
+                            "text": "编写 KITTI 00 与 05 对应的 VINS-Fusion 配置（关闭 loop_fusion 与 RViz，核对相机内参）",
+                            "done": false
+                        },
+                        {
+                            "text": "编写 AutoDL 一键运行脚本 run_kitti.sh（路径参数化，指向 /root/autodl-pub/KITTI）",
+                            "done": false
+                        },
+                        {
+                            "text": "本地用随机模拟数据跑通“后端 -> 输出 trajectory_tum.txt”的接口格式检查",
+                            "done": false
+                        }
+                    ],
+                    "id": "t3"
+                },
+                {
+                    "title": "AutoDL 数据核验与轻量数据回传",
+                    "meta": "跑完关机",
+                    "description": "在 AutoDL 上核对 /root/autodl-pub/KITTI 目录下的目标序列是否齐全，顺手运行视觉记忆提取脚本生成轻量级事件文件，将所有前端输出、视觉事件和真值打包下载到本地后立刻关机释放计费。",
+                    "status": "scheduled",
+                    "startDate": "2027-01-01",
+                    "endDate": "2027-01-02",
+                    "hours": 2,
+                    "priority": "high",
+                    "tags": [
+                        "毕业设计",
+                        "AutoDL",
+                        "数据集"
+                    ],
+                    "checklist": [
+                        {
+                            "text": "检查 /root/autodl-pub/KITTI 下 sequences/00、05（图像、calib、times）和 poses/ 真值是否齐全",
+                            "done": false
+                        },
+                        {
+                            "text": "在服务器拉取 Git 仓库，运行 VisualMemory 脚本导出 visual_events_05.txt 与 visual_events_00.txt",
+                            "done": false
+                        },
+                        {
+                            "text": "将 vins_odom_*.txt、visual_events_*.txt 与 gt_*.txt 统一打包（一般仅数 MB）",
+                            "done": false
+                        },
+                        {
+                            "text": "下载压缩包至本地，校验文件行数与时间戳无缺失后立即关机释放 AutoDL 实例",
+                            "done": false
+                        }
+                    ],
+                    "id": "t4"
+                },
+                {
+                    "title": "轨迹对齐评测与基础参数微调",
+                    "meta": "KITTI05 / 00 基线对比",
+                    "description": "在本地搭建轨迹评测脚本（基于 evo 或自写 Python 脚本），将真值和输出结果统一投影到 2D 分量 (x, y, yaw)，完成 Umeyama 对齐与 ATE RMSE 计算，并微调后端超参数以验证类脑后端相比纯前端的纠偏/平滑效果。",
+                    "status": "scheduled",
+                    "startDate": "2027-01-02",
+                    "endDate": "2027-01-03",
+                    "hours": 3,
+                    "priority": "high",
+                    "tags": [
+                        "毕业设计",
+                        "评测",
+                        "实验"
+                    ],
+                    "checklist": [
+                        {
+                            "text": "在本地安装/配置 evo，并统一 KITTI GT、vins_odom 与经验地图输出的时间戳格式",
+                            "done": false
+                        },
+                        {
+                            "text": "完成 2D 投影与 SE(3)/Sim(3) Umeyama 对齐，计算纯前端 VINS_2d 的 ATE RMSE 基线",
+                            "done": false
+                        },
+                        {
+                            "text": "计算 Python 版 Hybrid-NeuroSLAM 在 KITTI05（保底）与 KITTI00 上的 ATE RMSE",
+                            "done": false
+                        },
+                        {
+                            "text": "微调抑制系数、视觉匹配阈值和经验地图松弛轮数，确认轨迹趋势合理且无明显发散",
+                            "done": false
+                        }
+                    ],
+                    "id": "t5"
+                },
+                {
+                    "title": "初步复现结果整理与可视化出图",
+                    "meta": "1 月 4 日里程碑",
+                    "description": "将本轮基本数据集的定量指标与可视化图表整理成一份简洁清晰的阶段记录，用于 1 月 4 日的进度验收和向导师汇报，同时也为后续定点化仿真（Golden Model）与 FPGA 移植留好基线数据。",
+                    "status": "scheduled",
+                    "startDate": "2027-01-04",
+                    "endDate": "2027-01-04",
+                    "hours": 2,
+                    "priority": "medium",
+                    "tags": [
+                        "毕业设计",
+                        "文档",
+                        "可视化"
+                    ],
+                    "checklist": [
+                        {
+                            "text": "用 matplotlib 导出 KITTI05/00 的轨迹对比图（Ground Truth vs VINS_2d vs Python Hybrid）",
+                            "done": false
+                        },
+                        {
+                            "text": "导出至少一组关键指标表格（ATE RMSE 对比、运行耗时、关键参数取值）",
+                            "done": false
+                        },
+                        {
+                            "text": "截取 1 组贝叶斯吸引子状态变化图（或轨迹抖动平滑局部放大图）",
+                            "done": false
+                        },
+                        {
+                            "text": "简要记录本次复现与原论文实现口径的差异，形成阶段汇报摘要（Markdown 或 PDF）",
+                            "done": false
+                        }
+                    ],
+                    "id": "t6"
+                }
+            ]
+        }
+    ]
+}
