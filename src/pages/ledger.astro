@@ -1066,15 +1066,19 @@ import Layout from "../layouts/Layout.astro";
 
 <script>
     import {
-        DEFAULT_CSV_URL,
+        getMonthSummary,
+        ledgerBudget,
+        ledgerEntries,
         type LedgerEntry,
         type LedgerStatus,
         type LedgerType,
+    } from "../data/ledger";
+    import {
+        DEFAULT_CSV_URL,
         addDays,
         downloadCSV,
         fetchRemoteCSV,
         formatMoney,
-        getMonthSummary,
         loadBudget,
         loadLocalEntries,
         parseCSV,
@@ -1107,7 +1111,7 @@ import Layout from "../layouts/Layout.astro";
     const today = todayISO();
     let entries: LedgerEntry[] = [];
     let selectedDate = today;
-    let budget = loadBudget();
+    let budget = loadBudget() || ledgerBudget;
     let draftType: LedgerType = "expense";
     let activeView: "overview" | "calendar" | "subs" = "overview";
     let currentSubId: string | null = null;
@@ -2039,7 +2043,9 @@ import Layout from "../layouts/Layout.astro";
                 entries = await fetchRemoteCSV(DEFAULT_CSV_URL);
                 saveLocalEntries(entries);
             } catch {
-                entries = [];
+                // 默认数据源：src/data/ledger.json
+                entries = ledgerEntries;
+                saveLocalEntries(entries);
             }
         }
 

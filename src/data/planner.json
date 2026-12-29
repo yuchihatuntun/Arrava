@@ -259,6 +259,93 @@
                     "id": "t6"
                 }
             ]
+        },
+        {
+            "name": "Chores",
+            "subtitle": "作业 · 实验报告 · 琐事",
+            "category": "project",
+            "tasks": [
+                {
+                    "title": "《创新实践》课程报告撰写",
+                    "meta": "粘贴开题报告即可",
+                    "status": "doing",
+                    "startDate": "2026-12-29",
+                    "endDate": "2026-12-29",
+                    "hours": 0.5,
+                    "priority": "low",
+                    "tags": [
+                        "课程报告"
+                    ],
+                    "checklist": [
+                        {
+                            "text": "把开题报告的 PDF 文件改成课程报告的样子",
+                            "done": false
+                        },
+                        {
+                            "text": "发给赵毓斌",
+                            "done": false
+                        }
+                    ],
+                    "id": "t7"
+                },
+                {
+                    "title": "《MEMS》课程报告",
+                    "meta": "粘贴开题报告即可",
+                    "status": "doing",
+                    "startDate": "2026-12-29",
+                    "endDate": "2026-12-29",
+                    "hours": 0.5,
+                    "priority": "low",
+                    "tags": [
+                        "课程报告"
+                    ],
+                    "checklist": [
+                        {
+                            "text": "把开题报告修改成课程报告的格式",
+                            "done": false
+                        },
+                        {
+                            "text": "提交在线教学平台",
+                            "done": false
+                        }
+                    ],
+                    "id": "t8"
+                },
+                {
+                    "title": "《IC 设计开放性实验》实验内容与报告撰写",
+                    "meta": "又是类 FPGA",
+                    "status": "scheduled",
+                    "startDate": "2026-12-22",
+                    "endDate": "2026-12-29",
+                    "hours": 12,
+                    "priority": "medium",
+                    "tags": [
+                        "课程设计",
+                        "课程报告"
+                    ],
+                    "checklist": [
+                        {
+                            "text": "完成设计内容",
+                            "done": true
+                        },
+                        {
+                            "text": "撰写实验报告",
+                            "done": true
+                        },
+                        {
+                            "text": "提交实验报告",
+                            "done": false
+                        }
+                    ],
+                    "id": "t9"
+                }
+            ]
+        },
+        {
+            "name": "Arrava Studio Development",
+            "subtitle": "Obsidian · Plugin",
+            "category": "blog",
+            "tasks": []
         }
     ]
 }

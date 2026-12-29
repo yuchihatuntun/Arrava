@@ -1,24 +1,25 @@
-export type LedgerType = "expense" | "income" | "subscription";
-export type LedgerStatus = "active" | "paid" | "paused" | "cancelled" | "";
+import type { LedgerEntry, LedgerStatus, LedgerType } from "../data/ledger";
+import { ledgerBudget } from "../data/ledger";
 
-export interface LedgerEntry {
-    id: string;
-    type: LedgerType;
-    title: string;
-    amount: number;
-    currency: string;
-    category: string;
-    account: string;
-    date: string; // YYYY-MM-DD
-    cycle: "" | "monthly" | "yearly";
-    status: LedgerStatus;
-    note: string;
-}
+// 类型与纯计算函数统一来自 src/data/ledger.ts
+export type { LedgerEntry, LedgerStatus, LedgerType } from "../data/ledger";
+export {
+    getBudgetRemainingPercent,
+    getBudgetStatus,
+    getCategoryStats,
+    getEntryTotals,
+    getMonthSummary,
+    ledgerBudget,
+    ledgerConfig,
+    ledgerData,
+    ledgerEntries,
+    roundMoney,
+} from "../data/ledger";
 
 export const STORAGE_KEY = "arrava-ledger-entries:v1";
 export const BUDGET_KEY = "arrava-ledger-budget:v1";
 export const DEFAULT_CSV_URL = "/data/ledger.csv";
-export const DEFAULT_BUDGET = 2000;
+export const DEFAULT_BUDGET = ledgerBudget;
 export const DEFAULT_CURRENCY = "CNY";
 
 export const CSV_HEADERS = [
@@ -215,35 +216,4 @@ export async function fetchRemoteCSV(url = DEFAULT_CSV_URL): Promise<LedgerEntry
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
     return parseCSV(text);
-}
-
-export function getMonthSummary(entries: LedgerEntry[], year: number, monthIndex: number, budget: number) {
-    const prefix = `${year}-${String(monthIndex + 1).padStart(2, "0")}-`;
-    const monthEntries = entries.filter((e) => e.date.startsWith(prefix));
-
-    let expense = 0;
-    let income = 0;
-    for (const e of monthEntries) {
-        if (e.type === "income") income += e.amount;
-        else if (e.status !== "paused" && e.status !== "cancelled") expense += e.amount;
-    }
-
-    const remaining = budget - expense;
-    const spentRatio = budget > 0 ? Math.min(100, Math.round((expense / budget) * 100)) : 0;
-
-    const now = new Date();
-    const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
-    const isCurrentMonth = now.getFullYear() === year && now.getMonth() === monthIndex;
-    const daysLeft = isCurrentMonth ? Math.max(1, daysInMonth - now.getDate() + 1) : daysInMonth;
-    const dailyBudget = remaining > 0 ? remaining / daysLeft : 0;
-
-    return {
-        count: monthEntries.length,
-        expense,
-        income,
-        remaining,
-        spentRatio,
-        dailyBudget,
-        entries: monthEntries.sort((a, b) => b.date.localeCompare(a.date)),
-    };
 }

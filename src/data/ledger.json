@@ -1,0 +1,149 @@
+{
+    "config": {
+        "currency": "CNY",
+        "categories": [
+            "订阅",
+            "餐饮",
+            "学习",
+            "交通",
+            "收入",
+            "零食",
+            "买菜",
+            "购物",
+            "娱乐",
+            "居住",
+            "医疗",
+            "通讯",
+            "人情",
+            "旅行",
+            "其他"
+        ],
+        "accounts": [
+            "信用卡",
+            "微信支付",
+            "支付宝",
+            "校园卡",
+            "银行卡"
+        ]
+    },
+    "budget": 2000,
+    "entries": [
+        {
+            "id": "s001",
+            "type": "subscription",
+            "title": "云服务器月租",
+            "amount": 45,
+            "currency": "CNY",
+            "category": "订阅",
+            "account": "信用卡",
+            "date": "2026-12-28",
+            "cycle": "monthly",
+            "status": "active",
+            "note": "博客备用节点"
+        },
+        {
+            "id": "l005",
+            "type": "expense",
+            "title": "晚饭麻辣烫",
+            "amount": 26,
+            "currency": "CNY",
+            "category": "餐饮",
+            "account": "微信支付",
+            "date": "2026-12-25",
+            "cycle": "",
+            "status": "",
+            "note": ""
+        },
+        {
+            "id": "l004",
+            "type": "expense",
+            "title": "技术书电子版",
+            "amount": 39,
+            "currency": "CNY",
+            "category": "学习",
+            "account": "支付宝",
+            "date": "2026-12-24",
+            "cycle": "",
+            "status": "",
+            "note": ""
+        },
+        {
+            "id": "l003",
+            "type": "expense",
+            "title": "食堂午饭",
+            "amount": 18.5,
+            "currency": "CNY",
+            "category": "餐饮",
+            "account": "校园卡",
+            "date": "2026-12-23",
+            "cycle": "",
+            "status": "",
+            "note": ""
+        },
+        {
+            "id": "l002",
+            "type": "expense",
+            "title": "图书馆旁咖啡",
+            "amount": 16,
+            "currency": "CNY",
+            "category": "餐饮",
+            "account": "微信支付",
+            "date": "2026-12-22",
+            "cycle": "",
+            "status": "",
+            "note": ""
+        },
+        {
+            "id": "l001",
+            "type": "expense",
+            "title": "早餐豆浆油条",
+            "amount": 8.5,
+            "currency": "CNY",
+            "category": "餐饮",
+            "account": "支付宝",
+            "date": "2026-12-21",
+            "cycle": "",
+            "status": "",
+            "note": ""
+        },
+        {
+            "id": "s002",
+            "type": "subscription",
+            "title": "音乐会员",
+            "amount": 15,
+            "currency": "CNY",
+            "category": "订阅",
+            "account": "微信支付",
+            "date": "2026-12-15",
+            "cycle": "monthly",
+            "status": "paid",
+            "note": "自动续费"
+        },
+        {
+            "id": "l007",
+            "type": "expense",
+            "title": "地铁通勤充值",
+            "amount": 100,
+            "currency": "CNY",
+            "category": "交通",
+            "account": "支付宝",
+            "date": "2026-12-10",
+            "cycle": "",
+            "status": "",
+            "note": ""
+        },
+        {
+            "id": "l006",
+            "type": "income",
+            "title": "项目劳务补贴",
+            "amount": 2400,
+            "currency": "CNY",
+            "category": "收入",
+            "account": "银行卡",
+            "date": "2026-12-05",
+            "cycle": "",
+            "status": "",
+            "note": ""
+        }
+    ]
+}

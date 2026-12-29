@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { notesData } from "../data/notes";
+import { notesData } from "../data/rednotes";
 import { plannerData, statusConfig, type PlannerTask } from "../data/planner";
 import { getSortedPosts } from "../utils/content-utils";
 
@@ -75,6 +75,7 @@ export const GET: APIRoute = async () => {
 
 	// 3. 小红书图文笔记
 	for (const note of notesData) {
+		if (import.meta.env.PROD && note.draft) continue;
 		items.push({
 			kind: "note",
 			title: note.title,

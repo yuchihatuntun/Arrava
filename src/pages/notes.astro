@@ -4,11 +4,15 @@ import Navbar from "@components/Navbar.astro";
 import NoteAiChat from "@components/NoteAiChat.astro";
 import { Icon } from "astro-icon/components";
 import { siteConfig } from "../config";
-import { noteCategories, notesData } from "../data/notes";
+import { noteCategories, notesData } from "../data/rednotes";
 import Layout from "../layouts/Layout.astro";
 
+const visibleNotes = notesData
+    .filter((note) => (import.meta.env.PROD ? !note.draft : true))
+    .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
+
 const clientPayload = JSON.stringify({
-    notes: notesData,
+    notes: visibleNotes,
     authorName: siteConfig.title || "Arrava",
 });
 ---
@@ -51,9 +55,15 @@ const clientPayload = JSON.stringify({
             id="notes-masonry"
             class="columns-2 md:columns-3 lg:columns-4 gap-4 space-y-4"
         >
-            {notesData.map((note) => {
+            {visibleNotes.map((note) => {
                 const hasImages = note.images && note.images.length > 0;
                 const isMulti = note.images && note.images.length > 1;
+                const coverIndex = hasImages
+                    ? Math.min(
+                          Math.max(note.coverIndex ?? 0, 0),
+                          note.images!.length - 1,
+                      )
+                    : 0;
                 return (
                     <article
                         data-note-id={note.id}
@@ -64,7 +74,7 @@ const clientPayload = JSON.stringify({
                         <div class="relative overflow-hidden">
                             {hasImages ? (
                                 <img
-                                    src={note.images![0]}
+                                    src={note.images![coverIndex]}
                                     alt={note.title}
                                     loading="lazy"
                                     class="w-full h-auto block object-cover transition-transform duration-500 group-hover:scale-[1.03]"
@@ -92,7 +102,7 @@ const clientPayload = JSON.stringify({
 
                             {isMulti && (
                                 <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-black/55 text-white text-[10px] font-semibold backdrop-blur-sm">
-                                    1/{note.images!.length}
+                                    {coverIndex + 1}/{note.images!.length}
                                 </span>
                             )}
                         </div>
@@ -189,11 +199,18 @@ const clientPayload = JSON.stringify({
                 <!-- 头部 -->
                 <div class="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
                     <div class="flex items-center gap-2.5 min-w-0">
-                        <span class="w-8 h-8 rounded-full bg-[var(--primary)]/15 text-[var(--primary)] font-black text-xs flex items-center justify-center shrink-0">
-                            {siteConfig.title?.slice(0, 1) || "A"}
+                        <span class="w-8 h-8 rounded-full overflow-hidden bg-[var(--primary)]/15 text-[var(--primary)] font-black text-xs flex items-center justify-center shrink-0">
+                            <img
+                                id="modal-author-avatar-img"
+                                alt="发布人头像"
+                                class="w-full h-full object-cover hidden"
+                            />
+                            <span id="modal-author-avatar" class="w-full h-full flex items-center justify-center">
+                                {siteConfig.title?.slice(0, 1) || "A"}
+                            </span>
                         </span>
                         <div class="min-w-0">
-                            <div class="text-sm font-bold text-90 truncate">
+                            <div id="modal-author-name" class="text-sm font-bold text-90 truncate">
                                 {siteConfig.title || "Arrava"}
                             </div>
                             <div
@@ -232,6 +249,10 @@ const clientPayload = JSON.stringify({
                     <div
                         id="modal-meta"
                         class="text-xs text-50 mt-4 pt-3 border-t border-dashed border-[var(--line-divider)]"
+                    ></div>
+                    <div
+                        id="modal-comments"
+                        class="hidden mt-4 pt-3 border-t border-dashed border-[var(--line-divider)]"
                     ></div>
                 </div>
 
@@ -276,7 +297,7 @@ const clientPayload = JSON.stringify({
 </style>
 
 <script define:vars={{ clientPayload }}>
-    const { notes } = JSON.parse(clientPayload);
+    const { notes, authorName: siteAuthorName } = JSON.parse(clientPayload);
     const noteMap = new Map(notes.map((n) => [n.id, n]));
     const LIKE_STORAGE_KEY = "arrava-notes-liked";
 
@@ -446,7 +467,9 @@ const clientPayload = JSON.stringify({
         const note = noteMap.get(id);
         if (!note || !modal || !modalPanel) return;
         currentNote = note;
-        currentImgIdx = 0;
+        currentImgIdx = note.images?.length
+            ? Math.min(Math.max(note.coverIndex ?? 0, 0), note.images.length - 1)
+            : 0;
 
         document.getElementById("modal-cat").textContent = note.category;
         document.getElementById("modal-title").textContent = note.title;
@@ -459,6 +482,60 @@ const clientPayload = JSON.stringify({
         ]
             .filter(Boolean)
             .join(" · ");
+
+        const authorDisplayName = note.authorName || siteAuthorName || "Arrava";
+        const authorNameEl = document.getElementById("modal-author-name");
+        if (authorNameEl) authorNameEl.textContent = authorDisplayName;
+        const authorAvatarImg = document.getElementById("modal-author-avatar-img");
+        const authorAvatarText = document.getElementById("modal-author-avatar");
+        if (authorAvatarImg && authorAvatarText) {
+            const showInitial = () => {
+                authorAvatarImg.classList.add("hidden");
+                authorAvatarText.classList.remove("hidden");
+                authorAvatarText.textContent = authorDisplayName.slice(0, 1) || "A";
+            };
+            if (note.authorAvatar) {
+                authorAvatarImg.src = note.authorAvatar;
+                authorAvatarImg.classList.remove("hidden");
+                authorAvatarText.classList.add("hidden");
+                authorAvatarImg.onerror = showInitial;
+            } else {
+                showInitial();
+            }
+        }
+
+        const commentsEl = document.getElementById("modal-comments");
+        if (commentsEl) {
+            const identityLabels = {
+                author: "博主（作者）",
+                friend: "好友",
+                reader: "读者",
+                guest: "路人",
+            };
+            const comments = (Array.isArray(note.comments) ? note.comments : []).filter(
+                (c) => c && String(c.content || "").trim(),
+            );
+            if (comments.length === 0) {
+                commentsEl.classList.add("hidden");
+                commentsEl.innerHTML = "";
+            } else {
+                commentsEl.classList.remove("hidden");
+                commentsEl.innerHTML =
+                    `<div class="text-xs font-bold text-75 mb-2">评论（${comments.length}）</div>` +
+                    comments
+                        .map((c) => {
+                            const identity = identityLabels[c.identity] || c.identity || "读者";
+                            return `<div class="flex gap-2 mb-2.5 last:mb-0">
+                                <span class="w-6 h-6 rounded-full bg-[var(--btn-regular-bg)] text-[var(--primary)] text-[10px] font-bold flex items-center justify-center shrink-0">${escapeHtml(identity.slice(0, 1))}</span>
+                                <div class="min-w-0">
+                                    <div class="text-[11px] font-semibold text-75">${escapeHtml(identity)}</div>
+                                    <div class="text-xs text-75 leading-relaxed whitespace-pre-line">${formatNoteContent(c.content)}</div>
+                                </div>
+                            </div>`;
+                        })
+                        .join("");
+            }
+        }
 
         const tagsEl = document.getElementById("modal-tags");
         if (tagsEl) {
