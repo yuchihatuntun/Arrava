@@ -1,0 +1,6 @@
+{
+    "git.autoRepositoryDetection": true,
+    "git.scanRepositories": [
+        ".obsidian/plugins/arrava-studio"
+    ]
+}
